@@ -1,0 +1,85 @@
+# Graph Algorithm Experiments — Simple C++
+
+Six standalone programs for experiments 8–13. Each program uses small functions, ordinary loops, fixed-size arrays, and comments explaining the important decisions. No external C++ libraries are needed.
+
+The programs follow the supplied experiment handouts. Read [Explain it simply](docs/explain_it_simply.md) for everyday analogies, hand-worked examples, why each algorithm works, complexity, and questions to practice teaching someone else.
+
+## Programs
+
+| Experiment | Program | Purpose |
+| --- | --- | --- |
+| 8 | [BFS and DFS](src/experiment_08_bfs_dfs.cpp) | Represent a graph as a matrix and traverse it from a start vertex |
+| 9 | [Prim](src/experiment_09_prims.cpp) | Grow a minimum spanning tree from a starting vertex |
+| 10 | [Kruskal](src/experiment_10_kruskals.cpp) | Build an MST with disjoint sets, path compression, and union by rank |
+| 11 | [Euler detection](src/experiment_11_euler.cpp) | Check degrees and connectivity to detect a path or circuit |
+| 12 | [Bellman–Ford](src/experiment_12_bellman_ford.cpp) | Find source-based shortest distances and detect reachable negative cycles |
+| 13 | [Floyd–Warshall](src/experiment_13_floyd_warshall.cpp) | Find all-pairs shortest distances and detect negative cycles |
+
+## Compile and run one program
+
+Use a compiler supporting C++17, such as GCC or Clang. From this repository's folder:
+
+```sh
+mkdir -p build
+c++ -std=c++17 -Wall -Wextra -Wpedantic src/experiment_08_bfs_dfs.cpp -o build/experiment_08_bfs_dfs
+./build/experiment_08_bfs_dfs < examples/experiment_08.in
+```
+
+Replace the source, executable, and input names to run another experiment. In an IDE, open and run one `.cpp` file at a time: each file has its own `main()`.
+
+If Make is installed, build and run all six like this:
+
+```sh
+make
+./build/experiment_08_bfs_dfs < examples/experiment_08.in
+./build/experiment_09_prims < examples/experiment_09.in
+./build/experiment_10_kruskals < examples/experiment_10.in
+./build/experiment_11_euler < examples/experiment_11.in
+./build/experiment_12_bellman_ford < examples/experiment_12.in
+./build/experiment_13_floyd_warshall < examples/experiment_13.in
+```
+
+Each `.in` file has a corresponding `.out` file containing the expected result. Programs deliberately omit input prompts so the output is easy to compare. To type input yourself, run without `< examples/...` and enter the values in the order below; whitespace separates values.
+
+## Input formats
+
+Vertices are numbered **0 to V−1**. Enter integer weights. Limits are **1–100 vertices**, **0–10,000 edge records**, and weights between **−1,000,000 and 1,000,000**. Euler detection additionally requires a simple graph, so E cannot exceed V(V−1)/2. These classroom limits keep arrays and arithmetic easy to understand. Invalid input prints an error and exits with status 1.
+
+| Experiment | Input in order |
+| --- | --- |
+| 8 | `V E`; graph type (`0` undirected, `1` directed); E pairs `u v`; starting vertex |
+| 9 | `V`; V rows of V weights; starting vertex |
+| 10 | `V E`; E triples `u v weight`, one record per undirected edge |
+| 11 | `V E`; E pairs `u v`, one record per undirected edge |
+| 12 | `V E`; E triples `u v weight`, one record per directed edge; source vertex |
+| 13 | `V`; V rows of V weights |
+
+For matrices, enter uppercase `INF` for a missing edge and `0` on the diagonal. Prim's matrix must be symmetric. A zero off the diagonal is a genuine zero-cost edge. Floyd–Warshall also accepts `999` for a missing edge to match its handout; consequently 999 is reserved as an input sentinel in that program. Internally, missing distances use a much larger value, so valid path totals of 999 or greater still work.
+
+BFS/DFS explore only vertices reachable from the start and try neighbors in increasing vertex order. Duplicate BFS/DFS edge records simply mark the same matrix cell again. Euler detection rejects self-loops and repeated edges, ignores isolated vertices when checking connectivity, and reports both path and circuit for a graph with no edges. It does not print an actual Euler walk.
+
+Prim and Kruskal accept zero and negative weights. Disconnected graphs report that no spanning tree exists instead of labeling a partial result as an MST. Kruskal can process parallel edges; self-loops are skipped naturally because their endpoints have the same representative.
+
+Bellman–Ford reports only negative cycles reachable from its source. Its predecessor column is the previous vertex on the recorded path; −1 means no predecessor. Floyd–Warshall checks for a negative cycle after every intermediate-vertex stage and stops when one is found. It suppresses the distance matrix in that case because affected pairs have no finite shortest distance. It does not classify individual affected pairs.
+
+## How to study and explain the code
+
+1. Read the analogy for an experiment in [the explanation guide](docs/explain_it_simply.md).
+2. Draw its sample graph and predict the result before running it.
+3. Find the main algorithm function. Explain each array in one sentence.
+4. Trace one loop iteration by hand, writing down which values change and why.
+5. Close the code and teach the idea aloud. If you cannot explain a step, return to that step and try a smaller graph.
+
+Useful C++ details: `{}` initializes an array to zeros; `bool` stores true/false; `long long` holds larger integer costs; `&` passes a variable by reference so a function can fill it; and a recursive function calls itself to finish a smaller part of the job. A few global arrays keep matrix passing simple in these small, independent lab programs.
+
+## Verify the programs
+
+```sh
+make test
+```
+
+Only the optional test runner needs Python 3, using its standard library. The experiment code itself is entirely C++. Tests compare sample outputs and exercise disconnected graphs, directed traversal, zero/negative weights, isolated vertices, negative cycles, and invalid input. Compiler warnings are enabled by default.
+
+## Notes about the supplied material
+
+The explanation guide corrects two worked-example mistakes: Kruskal's rank updates and Bellman–Ford's intermediate pass table. The final example MST costs and shortest distances agree with the handouts. The original PDFs are not needed to compile or run this repository.

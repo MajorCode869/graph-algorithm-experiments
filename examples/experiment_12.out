@@ -1,0 +1,7 @@
+Vertex  Distance from Source  Predecessor
+0  0  -1
+1  2  2
+2  4  3
+3  7  0
+4  -2  1
+No negative-weight cycle is reachable from the source.
