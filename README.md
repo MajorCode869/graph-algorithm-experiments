@@ -15,6 +15,19 @@ The programs follow the supplied experiment handouts. Read [Explain it simply](d
 | 12 | [Bellman–Ford](src/experiment_12_bellman_ford.cpp) | Find source-based shortest distances and detect reachable negative cycles |
 | 13 | [Floyd–Warshall](src/experiment_13_floyd_warshall.cpp) | Find all-pairs shortest distances and detect negative cycles |
 
+## End-to-end algorithm walkthroughs
+
+Each walkthrough starts with the problem and sample input, explains the algorithm in plain language, traces the changing state through every stage, and finishes with the expected output and run command.
+
+- **Experiment 8: [BFS and DFS](docs/walkthroughs/08_bfs_dfs.md)**
+- **Experiment 9: [Prim's algorithm](docs/walkthroughs/09_prims.md)**
+- **Experiment 10: [Kruskal's algorithm](docs/walkthroughs/10_kruskals.md)**
+- **Experiment 11: [Euler path and circuit detection](docs/walkthroughs/11_euler.md)**
+- **Experiment 12: [Bellman–Ford](docs/walkthroughs/12_bellman_ford.md)**
+- **Experiment 13: [Floyd–Warshall](docs/walkthroughs/13_floyd_warshall.md)**
+
+Use the [short explanation guide](docs/explain_it_simply.md) for a quick review, then work through these examples on paper and teach the steps aloud.
+
 ## Compile and run one program
 
 Use a compiler supporting C++17, such as GCC or Clang. From this repository's folder:

@@ -9,6 +9,19 @@ For each experiment, try this teaching routine:
 
 A **vertex** is a place. An **edge** connects two places. A **weight** is the cost of using a connection. A directed edge is a one-way connection.
 
+## Complete worked examples
+
+Use these full walkthroughs after the short explanations below. Each includes the input, algorithm, complete dry run, changing variables, final output, C++ function mapping, and questions to explain aloud.
+
+| Experiment | Walkthrough | What you can trace |
+| --- | --- | --- |
+| 8 | [BFS and DFS](walkthroughs/08_bfs_dfs.md) | Queue, visited vertices, recursive calls, and every return |
+| 9 | [Prim's algorithm](walkthroughs/09_prims.md) | Every selected vertex, key update, parent, and MST cost |
+| 10 | [Kruskal's algorithm](walkthroughs/10_kruskals.md) | Sorted edges, group roots, rank updates, cycle rejection, and path compression |
+| 11 | [Euler path and circuit detection](walkthroughs/11_euler.md) | Degrees and connectivity for circuit, open-path, and neither cases |
+| 12 | [Bellman–Ford](walkthroughs/12_bellman_ford.md) | Every edge in all four passes, predecessors, and negative-cycle detection |
+| 13 | [Floyd–Warshall](walkthroughs/13_floyd_warshall.md) | Every intermediate-vertex stage, updated entries, and full matrices |
+
 ## Experiment 8: BFS and DFS
 
 **Everyday idea:** You are exploring rooms connected by doors. BFS checks nearby rooms before more distant rooms. DFS follows one route as far as it can, then comes back to try another route.
