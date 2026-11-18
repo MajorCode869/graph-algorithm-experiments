@@ -1,0 +1,14 @@
+flowchart TB
+    A(["Start bfs(start)"]) --> B["Clear visited; front = rear = 0"]
+    B --> C["Mark start; enqueue start"]
+    C --> D{"front less than rear?"}
+    D -->|"No"| Z(["Return"])
+    D -->|"Yes"| E[/"Dequeue u; print u"/]
+    E --> F["v = 0"]
+    F --> G{"v less than V?"}
+    G -->|"No"| D
+    G -->|"Yes"| H{"Edge u to v exists<br/>and v is unvisited?"}
+    H -->|"Yes"| I["Mark v; enqueue v"]
+    H -->|"No"| J["v = v + 1"]
+    I --> J
+    J --> G

@@ -1,0 +1,14 @@
+flowchart TB
+    A(["Start prim(V, start)"]) --> B["All keys = INF; parents = -1<br/>All in_mst = false; key[start] = 0"]
+    B --> C["step = 0"]
+    C --> D{"step less than V?"}
+    D -->|"No"| O[/"Print parent edges except start<br/>Print total cost"/]
+    O --> Z(["Return"])
+    D -->|"Yes"| E[["u = find_min_key(key, in_mst, V)"]]
+    E --> F{"u equals -1?"}
+    F -->|"Yes"| X[/"Report disconnected graph"/]
+    X --> Z
+    F -->|"No"| G["Set in_mst[u] = true"]
+    G --> H["Scan all v outside the tree<br/>If graph[u][v] is less than key[v]:<br/>key[v] = graph[u][v]; parent[v] = u"]
+    H --> I["step = step + 1"]
+    I --> D

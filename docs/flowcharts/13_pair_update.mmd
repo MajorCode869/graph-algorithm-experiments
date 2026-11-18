@@ -1,0 +1,8 @@
+flowchart TB
+    A(["Consider pair i, j at fixed k"]) --> B{"Both distance_table[i][k]<br/>and distance_table[k][j] finite?"}
+    B -->|"No"| Z(["Continue with next pair"])
+    B -->|"Yes"| C["through_k = distance_table[i][k]<br/>+ distance_table[k][j]"]
+    C --> D{"through_k less than<br/>distance_table[i][j]?"}
+    D -->|"Yes"| E["distance_table[i][j] = through_k"]
+    D -->|"No"| Z
+    E --> Z

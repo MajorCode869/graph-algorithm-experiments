@@ -1,0 +1,10 @@
+flowchart TB
+    A(["Enter dfs(u, visited)"]) --> B[/"Mark u visited; print u"/]
+    B --> C["v = 0"]
+    C --> D{"v less than V?"}
+    D -->|"No"| Z(["Return to caller"])
+    D -->|"Yes"| E{"Edge u to v exists<br/>and v is unvisited?"}
+    E -->|"Yes"| F[["Call dfs(v, visited)<br/>Wait until it returns"]]
+    E -->|"No"| G["v = v + 1"]
+    F --> G
+    G --> D

@@ -2,6 +2,8 @@
 
 [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_10_kruskals.cpp)
 
+[Flowchart to draw](../flowcharts/README.md#kruskal) · [Postgraduate questions](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
+
 ## 1. Understand the problem
 
 As in Prim's experiment, connect all houses at the lowest total cable cost. Kruskal works from a globally sorted price list. It buys an edge only when the endpoints currently belong to separate connected groups.

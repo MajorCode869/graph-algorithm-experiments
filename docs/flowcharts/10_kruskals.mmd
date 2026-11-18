@@ -1,0 +1,15 @@
+flowchart TB
+    A(["Start kruskal(V, E)"]) --> B["Sort edges by ascending weight<br/>Call make_set(v) for every vertex"]
+    B --> C["i = 0; count = 0; total = 0"]
+    C --> D{"i less than E<br/>and count less than V - 1?"}
+    D -->|"Yes"| E["Read sorted edge u, v, w"]
+    E --> F{"find(u) differs from find(v)?"}
+    F -->|"Yes"| G["Select edge; count = count + 1<br/>total = total + w; unite(u, v)"]
+    F -->|"No: would create cycle"| H["i = i + 1"]
+    G --> H
+    H --> D
+    D -->|"No"| I{"count equals V - 1?"}
+    I -->|"Yes"| O[/"Print selected edges and total"/]
+    I -->|"No"| X[/"Report disconnected graph"/]
+    O --> Z(["Return"])
+    X --> Z

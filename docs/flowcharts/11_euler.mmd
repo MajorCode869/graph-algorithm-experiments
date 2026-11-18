@@ -1,0 +1,16 @@
+flowchart TB
+    A(["Start detect_euler()"]) --> B[/"Sum each matrix row into degree<br/>Print degrees; count odd degrees"/]
+    B --> C["Find first vertex with positive degree"]
+    C --> D{"Such a vertex exists?"}
+    D -->|"No: empty trail"| BOTH[/"Euler circuit and path exist"/]
+    D -->|"Yes"| E[["Clear visited<br/>Call connectivity DFS from that vertex"]]
+    E --> F{"Every positive-degree<br/>vertex visited?"}
+    F -->|"No"| NONE[/"Neither exists"/]
+    F -->|"Yes"| G{"odd_count equals 0?"}
+    G -->|"Yes"| BOTH
+    G -->|"No"| H{"odd_count equals 2?"}
+    H -->|"Yes"| PATH[/"Path exists; circuit does not"/]
+    H -->|"No"| NONE
+    BOTH --> Z(["Return"])
+    PATH --> Z
+    NONE --> Z

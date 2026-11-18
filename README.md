@@ -28,6 +28,14 @@ Each walkthrough starts with the problem and sample input, explains the algorith
 
 Use the [short explanation guide](docs/explain_it_simply.md) for a quick review, then work through these examples on paper and teach the steps aloud.
 
+## Flowcharts and postgraduate MCQs
+
+- [Hand-drawable flowcharts](docs/flowcharts/README.md): nine diagrams covering all seven algorithms, drawing instructions, sample traces, editable Mermaid sources, and downloadable SVG diagrams.
+- [36 postgraduate-level MCQs](docs/mcq/questions.md): six questions per experiment on invariants, correctness, traces, counterexamples, complexity, and algorithm adaptations.
+- [Answer key with explanations](docs/mcq/answers.md): the correct option and reasoning about the distractors for every question.
+
+Use the worked example first, redraw the flowchart from memory, and then attempt the questions before reading the answers.
+
 ## Compile and run one program
 
 Use a compiler supporting C++17, such as GCC or Clang. From this repository's folder:

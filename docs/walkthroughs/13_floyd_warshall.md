@@ -2,6 +2,8 @@
 
 [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_13_floyd_warshall.cpp)
 
+[Flowchart to draw](../flowcharts/README.md#floyd-warshall) · [Postgraduate questions](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
+
 ## 1. Understand the problem
 
 Build a cheapest-travel-cost table for **every ordered pair** of cities. Unlike Bellman–Ford, there is no single source input. Row i, column j answers: “What is the cheapest route from i to j?”

@@ -2,6 +2,8 @@
 
 [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_12_bellman_ford.cpp)
 
+[Flowchart to draw](../flowcharts/README.md#bellman-ford) · [Postgraduate questions](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
+
 ## 1. Understand the problem
 
 Starting at vertex 0, find the cheapest route to every vertex. Roads are directed and can have negative costs. Think of a negative edge as a travel credit. A negative cycle is a loop whose total credit exceeds its cost: repeating it makes the total smaller without limit.

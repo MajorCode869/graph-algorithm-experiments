@@ -2,6 +2,8 @@
 
 [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_09_prims.cpp)
 
+[Flowchart to draw](../flowcharts/README.md#prim) · [Postgraduate questions](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
+
 ## 1. Understand the problem
 
 Imagine connecting five houses with cables. Every house must be connected to the others, and we want the smallest total cable cost. A minimum spanning tree (MST) does this without any cycle. For five vertices it has four edges.

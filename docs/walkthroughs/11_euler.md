@@ -2,6 +2,8 @@
 
 [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_11_euler.cpp)
 
+[Flowchart to draw](../flowcharts/README.md#euler-detection) · [Postgraduate questions](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
+
 ## 1. Understand the problem
 
 Imagine walking every street exactly once. You may visit a junction multiple times. An **Euler path** uses every edge once; an **Euler circuit** also returns to its starting vertex. A circuit is therefore also an Euler path under this experiment's definitions.

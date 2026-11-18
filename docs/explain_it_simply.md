@@ -9,6 +9,10 @@ For each experiment, try this teaching routine:
 
 A **vertex** is a place. An **edge** connects two places. A **weight** is the cost of using a connection. A directed edge is a one-way connection.
 
+## Draw and test your understanding
+
+Use the [flowcharts](flowcharts/README.md) to explain the control flow on paper, then attempt the [36 postgraduate MCQs](mcq/questions.md). The [separate answer key](mcq/answers.md) explains each correct answer and the misleading alternatives.
+
 ## Complete worked examples
 
 Use these full walkthroughs after the short explanations below. Each includes the input, algorithm, complete dry run, changing variables, final output, C++ function mapping, and questions to explain aloud.

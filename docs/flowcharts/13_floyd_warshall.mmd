@@ -1,0 +1,11 @@
+flowchart TB
+    A(["Start floyd_warshall(V)<br/>distance_table already contains input"]) --> B["k = 0"]
+    B --> C{"k less than V?"}
+    C -->|"No"| O[/"Print distance matrix<br/>Report no negative cycle"/]
+    O --> Z(["Return"])
+    C -->|"Yes"| D[["For i = 0 to V - 1<br/>For j = 0 to V - 1<br/>Apply pair-update detail"]]
+    D --> E{"Any negative diagonal entry?"}
+    E -->|"Yes"| X[/"Report negative cycle<br/>Do not print distance matrix"/]
+    X --> Z
+    E -->|"No"| F["k = k + 1"]
+    F --> C

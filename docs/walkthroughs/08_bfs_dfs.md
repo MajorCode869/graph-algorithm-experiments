@@ -2,6 +2,8 @@
 
 [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_08_bfs_dfs.cpp)
 
+[Flowchart to draw](../flowcharts/README.md#bfs) · [Postgraduate questions](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
+
 ## 1. Understand the problem
 
 Imagine rooms connected by doors. Starting in room 0, we want to visit every reachable room once. BFS visits rooms in order of their distance in number of doors from the start. DFS follows one branch until it cannot go farther, then returns to explore alternatives.

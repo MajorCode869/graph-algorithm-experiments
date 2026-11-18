@@ -1,0 +1,8 @@
+flowchart TB
+    A(["Consider edge u to v of weight w"]) --> B{"distance[u] is finite?"}
+    B -->|"No"| Z(["Continue with next edge"])
+    B -->|"Yes"| C["candidate = distance[u] + w"]
+    C --> D{"candidate less than distance[v]?"}
+    D -->|"No"| Z
+    D -->|"Yes"| E["distance[v] = candidate<br/>predecessor[v] = u"]
+    E --> Z

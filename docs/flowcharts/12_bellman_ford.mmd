@@ -1,0 +1,12 @@
+flowchart TB
+    A(["Start bellman_ford(V, E, source)"]) --> B["All distances = INF; predecessors = -1<br/>distance[source] = 0; pass = 1"]
+    B --> C{"pass less than V?"}
+    C -->|"Yes"| D[["Scan every edge in input order<br/>Apply relaxation detail to each edge"]]
+    D --> E["pass = pass + 1"]
+    E --> C
+    C -->|"No"| F[["Scan edges once more without updates<br/>Check for any reachable improvement"]]
+    F --> G{"Any reachable edge<br/>can improve a distance?"}
+    G -->|"Yes"| X[/"Report reachable negative cycle"/]
+    G -->|"No"| O[/"Print distances and predecessors<br/>Report no reachable negative cycle"/]
+    X --> Z(["Return"])
+    O --> Z
