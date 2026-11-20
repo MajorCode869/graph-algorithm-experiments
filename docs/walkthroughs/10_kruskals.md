@@ -4,133 +4,19 @@
 
 Kruskal repeatedly asks: **“Do these two vertices already have a path between them using the edges I have selected?”** If yes, adding the candidate edge would close a cycle, so reject it. If no, accept it and merge their groups.
 
-## First, understand what `parent` and `tree_rank` actually mean
+## Before you start: parent, find, and rank
 
-**An explanation you can say aloud:**
+> “Each vertex starts in its own group. Accepting an edge joins two groups. If both endpoints already belong to the same group, reject the edge: it would create a cycle.”
 
-> “Each vertex begins in its own group. As I accept edges, some groups become connected and join together. Every group has a representative. The parent array gives me a route to that representative, and find follows that route. If an edge's endpoints lead to the same representative, they are already connected, so I reject the edge. Otherwise I accept it and merge their groups. Rank helps me choose how to merge the groups so finding representatives stays quick.”
+- **`parent[v]`** stores the next vertex toward the group's representative (root). A root points to itself. Initially `parent[v] = v` because every vertex is alone.
+- **`find(v)`** follows parent links to the root, then saves shortcuts to that root. Equal roots mean the vertices are already connected.
+- **`tree_rank[root]`** bounds the height of the internal parent tree. It starts at `0` for a single vertex. Attach the lower-rank root under the higher-rank root; if ranks tie, attach one under the other and increase the surviving root's rank by `1`. Shortcuts can reduce height without changing rank.
 
-The code keeps track of **two different structures**:
+Both arrays use **`int`**: parents store vertex IDs; ranks store whole-number levels. Rank is not edge cost.
 
-| Structure | What its connections mean | Where the code stores it |
-| --- | --- | --- |
-| Selected graph edges | Real edges we have accepted toward the MST | `selected[]` |
-| Disjoint-set parent trees | Internal links used to look up which group a vertex belongs to | `parent[]`, with `tree_rank[]` helping merges |
+**Tiny example:** accept 0–1, then 1–2. Parents become `[0,0,0]`; root 0's rank becomes `1` and stays `1`. Now `find(0) == find(2)`, so reject 0–2: the path 0–1–2 already exists.
 
-“Disjoint sets” means groups that do not overlap: each vertex belongs to exactly one group. Here, each group is a connected component of the edges selected so far. The word **tree** in `tree_rank` refers to these internal parent trees, not the MST we are building.
-
-### A. `parent[v]`: where do I go next to find my group representative?
-
-The declaration is:
-
-```cpp
-int parent[MAX_VERTICES];
-```
-
-It is an `int` array because each entry stores a whole-number **vertex ID**. For example, `parent[3] = 2` means “from vertex 3, follow the parent link to vertex 2.” Vertex 2 might itself have a parent, so one lookup does not always reach the representative.
-
-```text
-Vertex:    0  1  2  3
-parent:   [0, 0, 0, 2]
-
-From 3, follow: 3 → 2 → 0
-From 1, follow: 1 → 0
-At 0: parent[0] = 0, so stop here.
-```
-
-Vertex 0 is the **root**, also called the **representative**, because it is its own parent. All four vertices above belong to the same group: their parent chains end at 0. The representative is just the group's identifier; it need not be its cheapest or smallest-numbered vertex.
-
-This explains the initialization:
-
-```cpp
-parent[v] = v;
-```
-
-Initially each vertex is alone, so it represents itself. For five vertices, initialize `[0,1,2,3,4]`, not `[0,0,0,0,0]`. The latter would incorrectly say that all vertices already belong to one group before any edges have been selected.
-
-**How this differs from Prim:**
-
-| Meaning | Prim | Kruskal |
-| --- | --- | --- |
-| `parent[2] = 0` | Records graph edge 0–2 as vertex 2's current best connection; after completion it is an MST edge | Vertex 2 points toward representative 0 in the group structure |
-| Must edge 0–2 actually exist? | Yes | No |
-| Can the pointers alone be printed as the MST? | Yes, after Prim finishes, excluding the start | No; print the actual edges in `selected[]` |
-
-For example, Kruskal can select **0–1 and 1–2**, while its parents become `[0,0,0]`. The real selected path is 0–1–2; `parent[2] = 0` is an internal shortcut, not a newly selected edge 0–2.
-
-### B. `find(v)`: follow those links all the way to the representative
-
-This is the actual helper:
-
-```cpp
-int find(int v) {
-    if (parent[v] != v) {
-        parent[v] = find(parent[v]);
-    }
-    return parent[v];
-}
-```
-
-Read it in this order:
-
-1. **`parent[v] != v`** asks whether v still points to someone else. If it does, v is not the root yet.
-2. **`find(parent[v])`** follows the chain until it reaches a vertex that points to itself.
-3. **`parent[v] = ...`** remembers a direct link to the returned root. This shortcut is called **path compression**.
-4. **`return parent[v]`** returns the representative's vertex ID.
-
-Using the four-vertex parent array above, `find(3)` follows `3 → 2 → 0`, returns **0**, and updates `parent[3]` from 2 to 0. The next lookup can go directly `3 → 0`. Group membership and selected graph edges remain the same.
-
-For cycle detection, compare **`find(u)` with `find(v)`**, not just `parent[u]` with `parent[v]`. In that example, before compression, `parent[1] = 0` and `parent[3] = 2` differ, even though both vertices belong to the same group represented by 0.
-
-### C. `tree_rank[root]`: how should we attach two parent trees?
-
-The declaration is:
-
-```cpp
-int tree_rank[MAX_VERTICES];
-```
-
-It is an `int` array because ranks are nonnegative whole numbers. Rank helps prevent long chains of parent links. Think of it as a **height bound** used to decide which representative should go on top when merging two groups.
-
-It does **not** store an edge weight, the group's number of vertices, or the number of selected edges. After path compression, it may be larger than the actual current height; the code does not recalculate it.
-
-Initialization is:
-
-```cpp
-tree_rank[v] = 0;
-```
-
-A singleton parent tree has one vertex and no links down to children, so its height and initial rank are zero.
-
-`unite(u,v)` first calculates `root_u = find(u)` and `root_v = find(v)`. It compares the ranks **at those roots**, then applies these rules:
-
-| Condition | Parent update | Rank update | Reason |
-| --- | --- | --- | --- |
-| Same root | None | None | Already one group |
-| Rank of root_u is smaller | Attach root_u under root_v | None | The larger existing rank still bounds the merged height |
-| Rank of root_u is larger | Attach root_v under root_u | None | Same idea, with root_u on top |
-| Ranks are equal | This code attaches root_v under root_u | Increase root_u's rank by 1 | Adding one equally ranked tree below the other needs one extra level in the bound |
-
-For example, merge singleton groups 0 and 1. Both ranks are 0, so the code sets `parent[1] = 0` and raises `tree_rank[0]` to 1. Next attach singleton 2, whose rank is 0, under root 0, whose rank is 1. Set `parent[2] = 0`, but **keep root 0's rank at 1**. The group grew from two vertices to three without becoming deeper.
-
-In this implementation, a former root's stored rank is left in the array after it becomes a child. Future unions call `find()` first and use the current roots' ranks, so those old non-root values do not guide merging.
-
-### D. Which variable answers which question?
-
-| Code name | Plain-language question it answers |
-| --- | --- |
-| `edges[i]` | Which input edge am I considering now? |
-| `edge.weight` | What would this edge cost if accepted? |
-| `parent[v]` | Which vertex is the next link toward v's representative? |
-| `find(v)` | What is v's final representative? |
-| `tree_rank[root]` | Which root should go on top when these groups merge? |
-| `selected[]` | Which actual graph edges have I accepted? |
-| `count` | How many edges have I accepted? |
-| `total` | What is the sum of their costs? |
-
-**The crucial separation:** representatives decide whether an edge would create a cycle. Rank only helps merge the groups efficiently after an edge is accepted. We sort by **edge weight**, never by rank.
-
-With those meanings in place, the main example below reaches the rejection branch **twice before the tree is complete**. Follow the same vertex positions in every drawing. The original handout example is linked at the end.
+**Unlike Prim**, Kruskal's parent links need not be real graph edges. The actual accepted edges are stored in `selected[]`.
 
 ## 1. Read the graph correctly
 
