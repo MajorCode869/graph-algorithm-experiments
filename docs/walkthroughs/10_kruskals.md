@@ -62,7 +62,22 @@ void unite(int u, int v) {
 }
 ```
 
-We link **roots** so the entire groups join. Linking arbitrary vertices could move only part of a group. Rank keeps parent chains short; it does not choose graph edges.
+**Why store `parent[root_v] = root_u`?** It means “these two groups now share representative root_u.” `parent` is an integer array: each entry tells us where to go next to reach the representative.
+
+For example, suppose we accept an edge joining these two groups, and the rank rule chooses root 0:
+
+```text
+Before:                         After parent[2] = 0:
+Vertex:  0  1  2  3              Vertex:  0  1  2  3
+parent: [0, 0, 2, 2]             parent: [0, 0, 0, 2]
+
+Group A: 1 → 0                  1 → 0
+Group B: 3 → 2                  3 → 2 → 0
+```
+
+**Changing one root's parent joins the entire group.** Vertex 3's entry stays 2, but following its links now reaches 0. We do not need to update every member individually. Linking an arbitrary non-root could move only part of a group.
+
+This assignment records group membership; it does not select graph edge 2–0. Actual accepted edges go in `selected[]`. Rank only helps keep parent chains short.
 
 Start with three separate vertices: `parent = [0,1,2]`, `tree_rank = [0,0,0]`.
 
