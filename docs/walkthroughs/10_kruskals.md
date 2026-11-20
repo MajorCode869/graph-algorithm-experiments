@@ -14,6 +14,32 @@ Kruskal repeatedly asks: **“Do these two vertices already have a path between 
 
 Both arrays use **`int`**: parents store vertex IDs; ranks store whole-number levels. Rank is not edge cost.
 
+### How `find()` works, before we use it
+
+`find(v)` answers **“Which root represents v's group?”** Its input and result are `int` vertex IDs. It reads `parent[]`, not the graph.
+
+```cpp
+int find(int v) {
+    if (parent[v] != v) {          // Not the root yet?
+        parent[v] = find(parent[v]); // Find the parent's root; save it.
+    }
+    return parent[v];             // Return the root's ID.
+}
+```
+
+Suppose `parent = [0,0,0,2]`. Trace `find(3)`:
+
+| Call | What happens |
+| --- | --- |
+| `find(3)` | Parent is 2, so call `find(2)` and wait for its result. |
+| `find(2)` | Parent is 0, so call `find(0)` and wait. |
+| `find(0)` | Parent is itself: skip the `if` and return 0. This stops the recursion. |
+| Return to `find(2)`, then `find(3)` | Each stores the returned 0 as its parent and returns 0. |
+
+Result: **`find(3) = 0`**, and parents become `[0,0,0,0]`. The shortcut `3 → 0` is called **path compression**.
+
+Compare roots, not immediate parents: before compression, vertices 1 and 3 have different parents (0 and 2), but both lead to root 0, so they are already connected.
+
 **Tiny example:** accept 0–1, then 1–2. Parents become `[0,0,0]`; root 0's rank becomes `1` and stays `1`. Now `find(0) == find(2)`, so reject 0–2: the path 0–1–2 already exists.
 
 **Unlike Prim**, Kruskal's parent links need not be real graph edges. The actual accepted edges are stored in `selected[]`.
