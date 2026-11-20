@@ -4,15 +4,45 @@
 
 Kruskal repeatedly asks: **“Do these two vertices already have a path between them using the edges I have selected?”** If yes, adding the candidate edge would close a cycle, so reject it. If no, accept it and merge their groups.
 
-## Before you start: parent, find, and rank
+## Data structures: what we store
 
 > “Each vertex starts in its own group. Accepting an edge joins two groups. If both endpoints already belong to the same group, reject the edge: it would create a cycle.”
 
-- **`parent[v]`** stores the next vertex toward the group's representative (root). A root points to itself. Initially `parent[v] = v` because every vertex is alone.
-- **`find(v)`** follows parent links to the root, then saves shortcuts to that root. Equal roots mean the vertices are already connected.
-- **`tree_rank[root]`** bounds the height of the internal parent tree. It starts at `0` for a single vertex. Attach the lower-rank root under the higher-rank root; if ranks tie, attach one under the other and increase the surviving root's rank by `1`. Shortcuts can reduce height without changing rank.
+| Data | Type | Meaning |
+| --- | --- | --- |
+| `Edge` | Struct | Keeps two `int` vertex IDs (`source`, `destination`) and a `long long` cost (`weight`) together. |
+| `edges[]` | Array of `Edge` | Input graph edges, later sorted by cost. |
+| `selected[]` | Array of `Edge` | Actual graph edges accepted into the MST. |
+| `parent[]` | Array of `int` | Next vertex ID toward each group's representative (root). Initially `parent[v] = v`: every vertex is alone. |
+| `tree_rank[]` | Array of `int` | Height bound for each root's parent tree, initially 0. Helps keep parent chains short; it is not edge cost or group size. |
+| `count`, `total` | `int`, `long long` | Accepted-edge count and total cost, both initially 0. `long long` gives the sum more room. |
 
-Both arrays use **`int`**: parents store vertex IDs; ranks store whole-number levels. Rank is not edge cost.
+Parent IDs and ranks are whole numbers, so they use `int`. Rank describes the internal parent tree, not the MST; shortcuts can reduce its height without changing rank.
+
+### How the parent array represents groups
+
+Each entry tells us where to go next to reach the representative. A root points to itself. Setting one root's parent to another root joins their groups.
+
+For example, suppose we join these two groups using root 0 as their shared representative:
+
+```text
+Before:                         After parent[2] = 0:
+Vertex:  0  1  2  3              Vertex:  0  1  2  3
+parent: [0, 0, 2, 2]             parent: [0, 0, 0, 2]
+
+Group A: 1 → 0                  1 → 0
+Group B: 3 → 2                  3 → 2 → 0
+```
+
+**Changing one root's parent joins the entire group.** Vertex 3's entry stays 2, but following its links now reaches 0. We do not need to update every member individually. Linking an arbitrary non-root could move only part of a group.
+
+**Unlike Prim**, these parent links need not be real graph edges. `parent[2] = 0` records group membership; it does not select edge 2–0. Accepted edges go in `selected[]`.
+
+## Functions: how we use that data
+
+### `make_set(v)`: initialize one group
+
+This `void` helper sets `parent[v] = v` and `tree_rank[v] = 0`. Calling it once per vertex creates the separate groups described above.
 
 ### How `find()` works, before we use it
 
@@ -62,23 +92,6 @@ void unite(int u, int v) {
 }
 ```
 
-**Why store `parent[root_v] = root_u`?** It means “these two groups now share representative root_u.” `parent` is an integer array: each entry tells us where to go next to reach the representative.
-
-For example, suppose we accept an edge joining these two groups, and the rank rule chooses root 0:
-
-```text
-Before:                         After parent[2] = 0:
-Vertex:  0  1  2  3              Vertex:  0  1  2  3
-parent: [0, 0, 2, 2]             parent: [0, 0, 0, 2]
-
-Group A: 1 → 0                  1 → 0
-Group B: 3 → 2                  3 → 2 → 0
-```
-
-**Changing one root's parent joins the entire group.** Vertex 3's entry stays 2, but following its links now reaches 0. We do not need to update every member individually. Linking an arbitrary non-root could move only part of a group.
-
-This assignment records group membership; it does not select graph edge 2–0. Actual accepted edges go in `selected[]`. Rank only helps keep parent chains short.
-
 Start with three separate vertices: `parent = [0,1,2]`, `tree_rank = [0,0,0]`.
 
 | Call after accepting an edge | Decision | Arrays afterward |
@@ -88,9 +101,13 @@ Start with three separate vertices: `parent = [0,1,2]`, `tree_rank = [0,0,0]`.
 
 Now edge 0–2 is rejected because both endpoints have root 0: path 0–1–2 already exists. Kruskal skips `unite()` for rejected edges. The helper's same-root check also makes repeated merges harmless.
 
-**Unlike Prim**, Kruskal's parent links need not be real graph edges. The actual accepted edges are stored in `selected[]`.
+### `cheaper(a, b)` and `kruskal(...)`: put the pieces together
 
-## 1. Read the graph correctly
+`cheaper` returns whether edge a costs less than edge b; sorting uses this comparison. `kruskal` sorts the edges, initializes groups, then checks each candidate with `find()`. Different roots mean accept the edge, update `selected[]`, `count`, and `total`, and call `unite()`. Equal roots mean reject it. Stop after accepting V−1 edges; if the edges run out sooner, the graph is disconnected.
+
+## Worked example: follow the code
+
+### 1. Read the graph correctly
 
 ![Input graph: vertices 0–4 and seven edges with individually labeled costs.](../assets/kruskal/00-input.svg)
 
@@ -103,7 +120,7 @@ Our goal is to connect all five vertices with minimum total cost and no cycle. F
 
 The runnable input is [experiment_10_cycles.in](../../examples/experiment_10_cycles.in). It intentionally lists the edges out of order so that sorting has a visible purpose.
 
-## 2. Sort by cost, not by vertex number
+### 2. Sort by cost, not by vertex number
 
 After `stable_sort(edges, edges + edge_count, cheaper)`, the candidate order is:
 
@@ -121,7 +138,7 @@ Sorting does not mean we accept every edge in this order. It tells us which edge
 
 In the drawings below, **solid green means selected**, **dashed red means rejected**, and **thin gray means not examined yet**. The labels and line styles preserve the distinction when printed without color. Rejected lines remain visible only as a record of the decision; they are never part of the selected tree.
 
-## 3. Initialize separate groups
+### 3. Initialize separate groups
 
 Before buying any cables, every vertex is alone:
 
@@ -136,7 +153,7 @@ count = 0
 
 `find(v)` returns the representative of v's group. Initially `find(2) = 2`, because 2 represents itself. Accepting an edge calls `unite()` to join groups. Rejecting an edge does not call `unite()`.
 
-## 4. Turn 1: accept 0–1, cost 1
+### 4. Turn 1: accept 0–1, cost 1
 
 ![Turn 1: edge 0–1 is selected; the other edges are not examined. One accepted edge, total cost 1.](../assets/kruskal/01-accept.svg)
 
@@ -161,7 +178,7 @@ count:      0 → 1
 
 Both roots had rank 0. The code attaches root 1 under root 0 and raises root 0's rank to 1.
 
-## 5. Turn 2: accept 1–2, cost 2
+### 5. Turn 2: accept 1–2, cost 2
 
 ![Turn 2: selected edges 0–1 and 1–2 form the path 0–1–2. Two accepted edges, total cost 3.](../assets/kruskal/02-accept.svg)
 
@@ -186,7 +203,7 @@ count:      1 → 2
 
 The graph edge we selected is **1–2**. The set pointer `parent[2] = 0` merely places 2 in the group represented by 0. A disjoint-set parent pointer is not necessarily a selected graph edge.
 
-## 6. Turn 3: REJECT 0–2, cost 3
+### 6. Turn 3: REJECT 0–2, cost 3
 
 ![Turn 3: rejected edge 0–2 is dashed red. Solid selected edges 0–1 and 1–2 already connect its endpoints. Count stays 2; total stays 3.](../assets/kruskal/03-reject.svg)
 
@@ -225,7 +242,7 @@ The edge index `i` still advances to the next candidate. We have **examined thre
 
 This test is about an existing path, not about price equality. The fact that the existing path also costs 3 here is coincidental; equal representatives would cause rejection even if the two costs differed.
 
-## 7. Turn 4: accept 1–3, cost 4
+### 7. Turn 4: accept 1–3, cost 4
 
 ![Turn 4: edge 1–3 is accepted, connecting vertex 3 to the selected component. The rejected 0–2 remains dashed. Three accepted edges, total cost 7.](../assets/kruskal/04-accept.svg)
 
@@ -250,7 +267,7 @@ count:      2 → 3
 
 Only vertex 4 remains outside the connected group. We still need one more accepted edge.
 
-## 8. Turn 5: REJECT 2–3, cost 5
+### 8. Turn 5: REJECT 2–3, cost 5
 
 ![Turn 5: edge 2–3 is rejected and drawn dashed red. The selected path 2–1–3 already connects its endpoints. Count stays 3; total stays 7.](../assets/kruskal/05-reject.svg)
 
@@ -286,7 +303,7 @@ count:      3 → 3
 
 We have now examined five edges, accepted three, and rejected two. Keep going: vertex 4 is still separate.
 
-## 9. Turn 6: accept 3–4, cost 6, then stop
+### 9. Turn 6: accept 3–4, cost 6, then stop
 
 ![Turn 6: edge 3–4 joins the final vertex. Four accepted edges connect all five vertices for total cost 13. Edge 2–4 of cost 7 remains unexamined.](../assets/kruskal/06-accept.svg)
 
@@ -311,7 +328,7 @@ The loop condition includes `count < vertices - 1`. It now tests `4 < 4`, which 
 
 **Edge 2–4, cost 7, is not examined in this execution.** It is not one of our two actual rejections. It would create a cycle if considered afterward, but the program has already stopped.
 
-## 10. See the finished MST and the complete decision record
+### 10. See the finished MST and the complete decision record
 
 ![Final minimum spanning tree: 0–1 of cost 1, 1–2 of cost 2, 1–3 of cost 4, and 3–4 of cost 6. Total cost 13.](../assets/kruskal/07-final-mst.svg)
 
@@ -331,7 +348,7 @@ We considered six candidates to obtain four accepted edges. The two rejected cos
 MST cost = 1 + 2 + 4 + 6 = 13
 ```
 
-## 11. Match the rejection to the actual C++ code
+### 11. Match the rejection to the actual C++ code
 
 ```cpp
 if (find(edge.source) != find(edge.destination)) {
@@ -356,7 +373,7 @@ A rejected edge is still present in the input `edges` array, but is never copied
 
 One subtlety: `find()` may compress parent pointers even when a candidate is rejected. That does **not** change group membership. Our particular example already has direct pointers to root 0, so those calls leave its parent array unchanged.
 
-## 12. Why the greedy choice is safe
+### 12. Why the greedy choice is safe
 
 We consider candidates cheapest first. A candidate within one selected component would create a cycle, so it cannot extend the forest. A candidate joining different components is a cheapest available connection across the corresponding cut: an optimal spanning tree can exchange a no-cheaper crossing edge for it. Repeating this produces an MST.
 
@@ -364,7 +381,7 @@ This explains why we reject 2–3 even though its cost 5 is below the existing r
 
 Sorting costs O(E log E); initialization costs O(V); disjoint-set work costs O(E α(V)) amortized. Logical storage is O(V+E). The program reserves fixed-capacity arrays for the lab.
 
-## 13. Path compression, separately from cycle rejection
+### 13. Path compression, separately from cycle rejection
 
 This main example keeps the set trees shallow immediately. To see compression itself, start four singleton sets and perform:
 
@@ -378,7 +395,7 @@ This main example keeps the set trees shallow immediately. To see compression it
 
 `find(3)` follows `3 → 2 → 0`, then points 3 straight to 0. Rank is not recomputed after compression. In the main example, root 0's rank stays 1 because every later union attaches a rank-0 root beneath it.
 
-## 14. Run this exact example
+### 14. Run this exact example
 
 From the repository root:
 
@@ -415,7 +432,7 @@ Total MST Cost = 13
 
 The original handout input remains available as [experiment_10.in](../../examples/experiment_10.in), with its [expected output](../../examples/experiment_10.out) and total cost 16. It is a separate example; it completes before any candidate is rejected.
 
-## 15. Explain it back without memorizing the table
+### 15. Explain it back without memorizing the table
 
 1. Before turn 3, point to the selected path connecting 0 and 2. Which proposed edge closes the loop?
 2. After rejecting that edge, why is the total still 3 rather than 6?
