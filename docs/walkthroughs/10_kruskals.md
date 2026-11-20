@@ -38,6 +38,28 @@ Group B: 3 → 2                  3 → 2 → 0
 
 **Unlike Prim**, these parent links need not be real graph edges. `parent[2] = 0` records group membership; it does not select edge 2–0. Accepted edges go in `selected[]`.
 
+### How the tree_rank array keeps parent chains short
+
+`tree_rank[root]` helps choose **which root goes on top** when groups merge. A single vertex starts at rank `0`: there are no links below it. Height counts links, not vertices.
+
+Continue the parent example above. Suppose both groups were built by joining two single vertices, giving roots 0 and 2 rank 1:
+
+```text
+Before:                         After joining root 2 under root 0:
+Vertex:     0  1  2  3           Vertex:     0  1  2  3
+parent:    [0, 0, 2, 2]          parent:    [0, 0, 0, 2]
+tree_rank: [1, 0, 1, 0]          tree_rank: [2, 0, 1, 0]
+
+1 → 0   (one link)               1 → 0
+3 → 2   (one link)               3 → 2 → 0   (two links)
+```
+
+**Equal ranks:** putting one tree below the other adds a level, so root 0's rank increases from `1` to `2`.
+
+**Different ranks:** now attach a new singleton 4 (rank `0`) under root 0 (rank `2`). Its path is just `4 → 0`; the longest path is still two links. Root 0's rank stays `2`.
+
+Only **current roots' ranks** guide merging. The old `tree_rank[2] = 1` remains stored but is ignored because 2 is no longer a root. Later shortcuts may shorten paths without reducing rank, so rank remains a height bound, not necessarily the current height.
+
 ## Functions: how we use that data
 
 ### `make_set(v)`: initialize one group
