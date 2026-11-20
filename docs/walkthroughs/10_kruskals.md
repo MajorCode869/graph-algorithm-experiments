@@ -40,7 +40,38 @@ Result: **`find(3) = 0`**, and parents become `[0,0,0,0]`. The shortcut `3 → 0
 
 Compare roots, not immediate parents: before compression, vertices 1 and 3 have different parents (0 and 2), but both lead to root 0, so they are already connected.
 
-**Tiny example:** accept 0–1, then 1–2. Parents become `[0,0,0]`; root 0's rank becomes `1` and stays `1`. Now `find(0) == find(2)`, so reject 0–2: the path 0–1–2 already exists.
+### How `unite()` works, before we use it
+
+`unite(u, v)` means **“Merge the groups containing u and v.”** Its inputs are `int` vertex IDs; `void` means it updates the arrays without returning a value.
+
+```cpp
+void unite(int u, int v) {
+    int root_u = find(u); // Get each group's representative.
+    int root_v = find(v);
+
+    if (root_u == root_v) return; // Already one group: stop.
+
+    if (tree_rank[root_u] < tree_rank[root_v]) {
+        parent[root_u] = root_v;  // Lower rank goes under higher rank.
+    } else if (tree_rank[root_u] > tree_rank[root_v]) {
+        parent[root_v] = root_u;  // Same rule, opposite direction.
+    } else {
+        parent[root_v] = root_u;  // Equal ranks: this code chooses root_u.
+        tree_rank[root_u]++;      // Allow one extra level.
+    }
+}
+```
+
+We link **roots** so the entire groups join. Linking arbitrary vertices could move only part of a group. Rank keeps parent chains short; it does not choose graph edges.
+
+Start with three separate vertices: `parent = [0,1,2]`, `tree_rank = [0,0,0]`.
+
+| Call after accepting an edge | Decision | Arrays afterward |
+| --- | --- | --- |
+| `unite(0,1)` | Roots 0 and 1 have equal rank. Put 1 under 0; raise rank 0 to 1. | Parents `[0,0,2]`; ranks `[1,0,0]` |
+| `unite(1,2)` | `find(1)` returns 0. Root 2 has lower rank, so put 2 under 0. No rank increase. | Parents `[0,0,0]`; ranks `[1,0,0]` |
+
+Now edge 0–2 is rejected because both endpoints have root 0: path 0–1–2 already exists. Kruskal skips `unite()` for rejected edges. The helper's same-root check also makes repeated merges harmless.
 
 **Unlike Prim**, Kruskal's parent links need not be real graph edges. The actual accepted edges are stored in `selected[]`.
 
