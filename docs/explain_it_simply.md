@@ -60,7 +60,7 @@ Use these full walkthroughs after the short explanations below. Each includes th
 
 **What the code remembers:** Disjoint sets track the groups. `parent` leads to a group's representative. `find` discovers that representative. Path compression makes future searches shorter. `tree_rank` helps keep the parent trees shallow when merging groups; it is not the number of houses in a group.
 
-**Walk through it:** The sample selects `0–1 (2)`, `1–2 (3)`, `1–4 (5)`, and `0–3 (6)`. Their total is 16. If we considered `2–4 (7)` afterward, both endpoints would already belong to the same group, so adding it would create a cycle.
+**Walk through it:** In the [main visual example](walkthroughs/10_kruskals.md), select `0–1 (1)` and `1–2 (2)`, then **reject `0–2 (3)`** because selected path 0–1–2 already exists. Select `1–3 (4)`, then **reject `2–3 (5)`** because selected path 2–1–3 already exists. Finally select `3–4 (6)`. Four accepted edges cost `1 + 2 + 4 + 6 = 13`; rejected edges add nothing. The separate original handout sample still has cost 16.
 
 **Why it works:** A cheap edge joining separate groups is safe to select. An edge within one group is unnecessary because those vertices already have a connecting path. Stop at V−1 edges. Fewer selected edges after considering every edge means the graph is disconnected.
 

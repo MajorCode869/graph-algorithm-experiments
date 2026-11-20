@@ -21,7 +21,7 @@ Each walkthrough starts with the problem and sample input, explains the algorith
 
 - **Experiment 8: [BFS and DFS](docs/walkthroughs/08_bfs_dfs.md)**
 - **Experiment 9: [Prim's algorithm](docs/walkthroughs/09_prims.md)**
-- **Experiment 10: [Kruskal's algorithm](docs/walkthroughs/10_kruskals.md)**
+- **Experiment 10: [Kruskal's algorithm](docs/walkthroughs/10_kruskals.md)** — a visual trace with two cycle rejections before the MST completes; run `examples/experiment_10_cycles.in`.
 - **Experiment 11: [Euler path and circuit detection](docs/walkthroughs/11_euler.md)**
 - **Experiment 12: [Bellman–Ford](docs/walkthroughs/12_bellman_ford.md)**
 - **Experiment 13: [Floyd–Warshall](docs/walkthroughs/13_floyd_warshall.md)**

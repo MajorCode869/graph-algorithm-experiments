@@ -158,7 +158,7 @@ flowchart TB
 
 **Explain the helpers:** `find(v)` follows parents to a root and compresses that path. `unite` attaches a lower-rank root below a higher-rank root; equal ranks cause the chosen new root's rank to increase by one. These parent links describe groups, not necessarily graph edges.
 
-**Trace beside the diagram:** The main sample selects edge weights `2,3,5,6` and stops with cost 16. To demonstrate the No branch, use the second worked example: select 0–1 (1), select 1–2 (2), reject 0–2 (3), select 2–3 (4); total 7.
+**Trace beside the diagram:** Use the [main rejection walkthrough](../walkthroughs/10_kruskals.md): accept 0–1 (1), accept 1–2 (2), **reject 0–2 (3)**, accept 1–3 (4), **reject 2–3 (5)**, accept 3–4 (6). The No branch is taken twice before the tree is complete. The accepted count progresses `1,2,2,3,3,4` and the total progresses `1,3,3,7,7,13`. Edge 2–4 (7) is not examined after the loop stops. The original handout sample is a separate input with cost 16.
 
 ## Euler detection
 
