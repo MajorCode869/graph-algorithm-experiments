@@ -123,6 +123,42 @@ Start with three separate vertices: `parent = [0,1,2]`, `tree_rank = [0,0,0]`.
 
 Now edge 0–2 is rejected because both endpoints have root 0: path 0–1–2 already exists. Kruskal skips `unite()` for rejected edges. The helper's same-root check also makes repeated merges harmless.
 
+### Why rank helps: the same merges, less work
+
+**Rank helps future `find()` calls follow fewer parent links.** Kruskal can still find the correct MST without rank, but careless merges can create long chains.
+
+Start with five separate vertices. Compare our rank rule with a simpler rule: **always put the second root under the first**, using `parent[root_v] = root_u`. Both versions still use `find()` with path compression.
+
+| Merge | Always attach second root under first | Use rank (our code) |
+| --- | --- | --- |
+| `unite(0,1)` | Set `parent[1] = 0`. | Same; equal ranks make root 0's rank become 1. |
+| `unite(2,0)` | Set `parent[0] = 2`. The existing group goes under newcomer 2. | Root 2 has rank 0; root 0 has rank 1. Set `parent[2] = 0`. |
+| `unite(3,2)` | Set `parent[2] = 3`. The chain grows again. | `find(2)` returns 0. Put singleton 3 under root 0. |
+| `unite(4,3)` | Set `parent[3] = 4`. The chain grows again. | `find(3)` returns 0. Put singleton 4 under root 0. |
+
+The internal parent links now look like this (these are **not graph edges**):
+
+```text
+Without rank:                  With rank:
+1 → 0 → 2 → 3 → 4              1 → 0
+                               2 → 0
+                               3 → 0
+                               4 → 0
+
+Vertex:  0  1  2  3  4         Vertex:     0  1  2  3  4
+parent: [2, 0, 3, 4, 4]        parent:    [0, 0, 0, 0, 0]
+                               tree_rank: [1, 0, 0, 0, 0]
+```
+
+Now ask for `find(1)`:
+
+- **Without rank:** follow `1 → 0 → 2 → 3 → 4`: **4 links** to reach root 4.
+- **With rank:** follow `1 → 0`: **1 link** to reach root 0.
+
+Both answers correctly identify the shared group. Rank keeps the existing tree under root 0 and places each singleton below it, so the tree stays one link deep even as it grows.
+
+**Doesn't path compression already fix this?** Yes, but that first lookup must traverse the long chain before it can save shortcuts. Rank helps prevent long chains during merging; path compression shortens paths when they are visited. They work together.
+
 ### `cheaper(a, b)` and `kruskal(...)`: put the pieces together
 
 `cheaper` returns whether edge a costs less than edge b; sorting uses this comparison. `kruskal` sorts the edges, initializes groups, then checks each candidate with `find()`. Different roots mean accept the edge, update `selected[]`, `count`, and `total`, and call `unite()`. Equal roots mean reject it. Stop after accepting V−1 edges; if the edges run out sooner, the graph is disconnected.
