@@ -2,16 +2,78 @@
 
 [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_11_euler.cpp) · [Flowchart to draw](../flowcharts/README.md#euler-detection) · [MCQs](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
 
-## First, understand what we are trying to do
+## First, understand walks before Euler's rules
 
-> “Imagine walking along every street exactly once, without jumping between streets. You may revisit a junction. We check whether such a walk exists, and whether it can finish where it started.”
+A **vertex** is a junction; an **edge** is a street between two junctions. Our edges are **undirected**: you can travel either way. Going 0 → 1 and later 1 → 0 uses the **same edge twice**.
 
-A **vertex** is a junction; an **edge** is a street connecting two junctions. Edges here are **undirected**: you may use a street in either direction, but using it in one direction already counts as using that edge.
+Use this one graph for the examples below. Its four edges are **0–1, 1–2, 2–0, and 2–3**. Vertex 4 is isolated: it has no edges.
 
-- **Euler path:** a continuous walk using every edge exactly once. Also called an Euler trail; vertices may repeat.
-- **Euler circuit:** such a walk that returns to its starting vertex.
+```text
+(0) ─── (1)       (4)
+  \     /
+    (2) ─── (3)
+```
 
-This experiment counts a circuit as an Euler path too. **The program detects existence; it does not construct or print the walk.** Our example walks explain its answers.
+### 1. A walk: follow existing edges
+
+A **walk** is a sequence of vertices where every consecutive pair has an edge between them. You may repeat both vertices and edges. You do not have to cover the whole graph.
+
+- `0 → 1 → 0 → 2 → 3` is a valid walk. Reusing edge 0–1 is allowed.
+- `0 → 3` is not a valid walk: there is no direct edge 0–3. You could take `0 → 2 → 3` instead.
+- No walk takes you from 0 to 4: there is no connecting route.
+
+So, **a walk between two chosen vertices exists when you can reach one from the other by following edges**. No odd/even-degree rule is needed for an ordinary walk.
+
+A walk is **open** if start and finish differ, and **closed** if they are the same. For example, `0 → 1 → 0` is closed—but it repeats an edge.
+
+### 2. A trail, a path, and a circuit: add restrictions
+
+In this guide, use these definitions:
+
+| Term | What may repeat? | Must return to the start? | Example in our graph |
+| --- | --- | --- | --- |
+| Walk | Vertices and edges | No | `0 → 1 → 0 → 2` |
+| Trail | Vertices may repeat; edges must not | No | `2 → 0 → 1 → 2 → 3` |
+| Path | No repeated vertices, so no repeated edges | No | `0 → 2 → 3` |
+| Circuit | Vertices may repeat; edges must not | Yes | `0 → 1 → 2 → 0` |
+
+Here, an ordinary circuit means a **nonempty closed trail**: go around and return without using any edge twice. None of these definitions requires covering every edge in the graph.
+
+Why isn't `0 → 1 → 0` a circuit? It returns to the start, but uses edge 0–1 twice. It is only a closed walk.
+
+**When can an ordinary circuit exist?** There must be a way around that returns without repeating an edge. Our triangle provides one. A simple chain `0–1–2` does not: returning would require retracing an edge. A circuit can lie in just one part of a larger graph.
+
+### 3. Euler adds one requirement: cover EVERY edge exactly once
+
+> “Can I walk every street exactly once in one continuous journey? And can I finish where I started?”
+
+An **Euler trail** covers every edge exactly once; vertices may repeat. An **Euler circuit** does that and returns to its start.
+
+The experiment calls an Euler trail an **Euler path**. Despite that name, it may repeat vertices—unlike the ordinary path defined above. The program also counts an Euler circuit as an Euler path.
+
+Compare these two journeys on our graph:
+
+| Journey | What it accomplishes |
+| --- | --- |
+| `0 → 1 → 2 → 0` | An ordinary circuit. It is **not Eulerian**: edge 2–3 is unused. |
+| `2 → 0 → 1 → 2 → 3` | An **open Euler path**. It uses all four edges once, revisits vertex 2, and ends somewhere different from its start. |
+
+To verify the second journey, cross off edges as you use them:
+
+```text
+Start at 2
+2 → 0: cross off 2–0
+0 → 1: cross off 0–1
+1 → 2: cross off 1–2
+2 → 3: cross off 2–3
+All four edges used once. Finish at 3.
+```
+
+**Can this graph have an Euler circuit?** No. Vertex 3 has only one attached edge. If you enter 3, the only way to leave reuses that edge. If you start at 3, returning to it also reuses that edge. The triangle has an ordinary circuit, but the whole graph has no Euler circuit.
+
+If we remove edge 2–3, the triangle's `0 → 1 → 2 → 0` covers every remaining edge and becomes an Euler circuit. Isolated vertices 3 and 4 add no edges to cover.
+
+The degree rules below summarize this arrival-and-departure reasoning. They test for **Euler** paths and circuits, not for the existence of any ordinary walk or circuit. **The program detects existence; it does not construct or print the journey.**
 
 ## Concepts before code
 
@@ -43,27 +105,27 @@ The numbers inside circles are **vertex IDs**, not degrees or costs. A degree of
 
 We test the **degree**, not the vertex ID. Vertex 3 could have degree 2 and therefore be even-degree.
 
-### 2. Why should odd or even matter to a walk?
+### 2. Why should odd or even matter to an Euler walk?
 
-At an ordinary stop along the walk, you **arrive along one edge and leave along another**:
+At an intermediate visit during an Euler walk, you **arrive along one edge and leave along another**:
 
 ```text
 arrive → (vertex) → leave
           2 edges used
 ```
 
-Each visit uses a pair of edges. You cannot leave along the arrival edge because that would reuse it.
+Each such visit uses a pair of edges. In an Euler walk, you cannot leave along the arrival edge because that would reuse it.
 
 | Degree | How its edges can be used |
 | ---: | --- |
-| 2 | One arrival/departure pair |
+| 2 | One arrival/departure pair. |
 | 4 | Two pairs: visit that vertex twice |
 | 1 | One unpaired edge: start here or finish here |
 | 3 | One pair plus one unpaired edge: again, it must be an endpoint |
 
-**An odd-degree vertex needs to be an endpoint.** At the start you can leave without first arriving; at the finish you can arrive without leaving again. A single open walk has exactly two endpoints, so it needs **exactly two odd-degree vertices**.
+**In an Euler walk, an odd-degree vertex needs to be an endpoint.** At the start you can leave without first arriving; at the finish you can arrive without leaving again. An open Euler walk has two distinct endpoints, so it needs **exactly two odd-degree vertices**.
 
-For a circuit, the first departure pairs with the final arrival at the starting vertex too. Every edge at every vertex is paired, so **all degrees must be even**.
+For an Euler circuit, the first departure pairs with the final arrival at the starting vertex too. Every edge at every vertex is paired, so **all degrees must be even**.
 
 This is about using **every edge**, not visiting every vertex once. For example, `0 → 1 → 2 → 0 → 3 → 4 → 0` covers two triangles sharing vertex 0. Vertex 0 has degree 4 and is revisited; none of the six edges repeats.
 
