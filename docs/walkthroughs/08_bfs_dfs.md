@@ -41,13 +41,31 @@ For example, row 4 says vertex 4 has neighbors 1, 2, and 5. Every neighbor loop 
 
 ## 3. BFS algorithm
 
-1. Mark every vertex unvisited.
-2. Mark the start visited and put it in the queue.
-3. Remove the oldest waiting vertex and print it.
-4. Scan its neighbors in increasing order. Mark and enqueue every unvisited neighbor.
-5. Repeat until no vertex is waiting.
-
 `waiting` is the queue array. `front` points to the next item to remove; `rear` points to the next free position. Only entries from `front` through `rear - 1` are still waiting. Removal advances `front`; it does not erase or shift array entries.
+
+### BFS pseudocode
+
+V is the number of vertices; `←` means assignment. Use the matrix built above and a valid starting vertex.
+
+```text
+BFS(start):
+    visited[0..V-1] ← false
+    front ← 0
+    rear ← 0
+    visited[start] ← true
+    waiting[rear] ← start
+    rear ← rear + 1
+
+    WHILE front < rear:
+        u ← waiting[front]
+        front ← front + 1
+        PRINT u
+        FOR v FROM 0 TO V-1:
+            IF graph[u][v] = 1 AND visited[v] = false:
+                visited[v] ← true           // Mark before queuing.
+                waiting[rear] ← v
+                rear ← rear + 1
+```
 
 ### Complete BFS dry run
 
@@ -67,11 +85,23 @@ Vertex 4 is not queued again from vertex 2 because it was marked when vertex 1 d
 
 ## 4. DFS algorithm
 
-1. Create a fresh visited array, independent of BFS's array.
-2. On entering `dfs(u, visited)`, mark u and print it.
-3. Scan u's neighbors in increasing order.
-4. For each unvisited neighbor, call DFS recursively and wait for that call to finish.
-5. Return when there are no more unvisited neighbors.
+### DFS pseudocode
+
+Define the recursive helper, then call it with a fresh visited array, independent of BFS's array. Recursive calls share that array.
+
+```text
+DFS(u, visited):
+    visited[u] ← true
+    PRINT u
+    FOR v FROM 0 TO V-1:
+        IF graph[u][v] = 1 AND visited[v] = false:
+            DFS(v, visited)                 // Finish this call, then resume.
+    RETURN
+
+START_DFS(start):
+    visited[0..V-1] ← false
+    DFS(start, visited)
+```
 
 ### Complete DFS dry run
 

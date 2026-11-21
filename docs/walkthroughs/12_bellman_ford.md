@@ -49,11 +49,33 @@ if distance[u] is not INF:
 
 This improvement is called **relaxation**. Equal costs do not change the predecessor because the comparison is strictly `<`.
 
-1. Initialize distances to INF and predecessors to −1; set the source distance to 0.
-2. Make V−1 complete passes through the input edge list.
-3. Apply each successful improvement immediately, allowing later edges in that same pass to use it.
-4. Scan the edges once more without changing distances. If a reachable edge can still improve a distance, report a reachable negative cycle.
-5. Otherwise print final distances and predecessors.
+### Pseudocode
+
+V is the vertex count; `←` means assignment; INF means unreachable so far. Use the directed edges in input order and the chosen source.
+
+```text
+BELLMAN_FORD(source):
+    distance[0..V-1] ← INF
+    predecessor[0..V-1] ← -1
+    distance[source] ← 0
+
+    FOR pass FROM 1 TO V-1:
+        FOR each directed edge (u, v, w) IN input order:
+            IF distance[u] != INF AND distance[u] + w < distance[v]:
+                distance[v] ← distance[u] + w
+                predecessor[v] ← u
+
+    FOR each directed edge (u, v, w) IN input order:
+        IF distance[u] != INF AND distance[u] + w < distance[v]:
+            PRINT "Negative-weight cycle reachable from source"
+            RETURN                         // Do not print finite answers.
+
+    FOR v FROM 0 TO V-1:
+        PRINT v, distance[v], predecessor[v] // INF means unreachable.
+    PRINT "No negative-weight cycle reachable from source"
+```
+
+Updates happen immediately within each pass. The extra cycle-check scan only compares; it does not change distances.
 
 Five vertices means four passes. The program performs all four, even if a pass makes no changes.
 

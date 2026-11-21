@@ -195,6 +195,38 @@ Before processing index 4, the condition is `4 < 5 && 3 < 3`: **true AND false**
 
 **Example B — run out of edges before finishing.** Four vertices have only edges 0–1 and 2–3. After accepting both, `i = 2` and `count = 2`. The condition is `2 < 2 && 2 < 3`: **false AND true**, so stop. The first condition prevents reading beyond the input; the check after the loop, `count != vertices - 1`, reports that the graph is disconnected.
 
+## Algorithm in pseudocode
+
+V is the vertex count, E is the input edge count, and `←` means assignment. `make_set`, `find`, and `unite` are the helpers explained above. Start with the validated edge list.
+
+```text
+KRUSKAL:
+    SORT edges by increasing weight, preserving input order for ties
+    FOR v FROM 0 TO V-1:
+        make_set(v)                         // parent[v]=v; tree_rank[v]=0.
+    selected ← empty list
+    count ← 0
+    total ← 0
+    i ← 0
+
+    WHILE i < E AND count < V-1:
+        edge ← edges[i]
+        IF find(edge.source) != find(edge.destination):
+            APPEND edge TO selected
+            count ← count + 1
+            total ← total + edge.weight
+            unite(edge.source, edge.destination)
+        // Otherwise reject: selected edges, count, and total stay unchanged.
+        i ← i + 1                          // Advance even after rejection.
+
+    IF count != V-1:
+        PRINT "Disconnected: no spanning tree"
+        RETURN
+    PRINT selected edges and total
+```
+
+`selected` is written as a list here; the C++ code stores its entries in an array. A rejected edge can still cause parent shortcuts inside `find()`, but it never merges groups or contributes to the MST cost.
+
 ## Worked example: follow the code
 
 ### 1. Read the graph correctly

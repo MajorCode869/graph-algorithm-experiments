@@ -35,14 +35,46 @@ The input begins with `5`, followed by a symmetric weight matrix and the start v
 
 ## 3. Algorithm
 
-1. Set all keys to INF, parents to −1, and membership flags to false.
-2. Set the start's key to 0 so it is selected first.
-3. Find the vertex outside the tree with the smallest finite key.
-4. If none exists, report a disconnected graph and stop.
-5. Add that vertex to the tree.
-6. Scan its neighbors outside the tree. If an edge is cheaper than a neighbor's current key, replace that key and parent.
-7. Repeat until all vertices have joined.
-8. Print one parent edge for every vertex except the start; add their weights.
+### Pseudocode
+
+V is the number of vertices; `←` means assignment; INF means no known connection. Start with the validated undirected weight matrix and a valid start. `find_min_key` scans the offers in `key`, not the graph; Prim updates those offers from the graph afterward.
+
+```text
+FIND_MIN_KEY(key, in_mst):
+    best ← -1
+    smallest ← INF
+    FOR v FROM 0 TO V-1:
+        IF in_mst[v] = false AND key[v] < smallest:
+            smallest ← key[v]
+            best ← v
+    RETURN best
+
+PRIM(start):
+    key[0..V-1] ← INF
+    parent[0..V-1] ← -1
+    in_mst[0..V-1] ← false
+    key[start] ← 0
+
+    REPEAT V times:
+        u ← FIND_MIN_KEY(key, in_mst)
+        IF u = -1:
+            PRINT "Disconnected: no spanning tree"
+            RETURN
+        in_mst[u] ← true
+        FOR v FROM 0 TO V-1:
+            IF in_mst[v] = false AND graph[u][v] < key[v]:
+                key[v] ← graph[u][v]
+                parent[v] ← u
+
+    total ← 0
+    FOR v FROM 0 TO V-1:
+        IF v != start:
+            PRINT parent[v], v, key[v]
+            total ← total + key[v]
+    PRINT total
+```
+
+Strict `<` keeps the lowest vertex ID on equal minimum keys and keeps the earlier parent on equal edge offers, matching the C++ code.
 
 ## 4. Complete dry run
 

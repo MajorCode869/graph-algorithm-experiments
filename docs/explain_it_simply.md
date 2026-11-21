@@ -15,7 +15,7 @@ Use the [flowcharts](flowcharts/README.md) to explain the control flow on paper,
 
 ## Complete worked examples
 
-Use these full walkthroughs after the short explanations below. Each includes the input, algorithm, complete dry run, changing variables, final output, C++ function mapping, and questions to explain aloud.
+Use these full walkthroughs after the short explanations below. Each includes the input, algorithm in pseudocode, complete dry run, changing variables, final output, C++ function mapping, and questions to explain aloud.
 
 | Experiment | Walkthrough | What you can trace |
 | --- | --- | --- |

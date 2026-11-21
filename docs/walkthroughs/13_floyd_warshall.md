@@ -35,13 +35,28 @@ For example, 3 → 1 costs −2, but 1 → 3 has no direct edge. Direction matte
 
 ## 3. Algorithm
 
-1. Store the input in `distance_table`.
-2. Choose k from 0 through V−1 as the next allowed intermediate vertex.
-3. For every start i and destination j, check that i → k and k → j both have finite recorded costs.
-4. Calculate `through_k = distance_table[i][k] + distance_table[k][j]`.
-5. If this is smaller than `distance_table[i][j]`, replace that entry.
-6. After the full k stage, inspect the diagonal. Stop with a warning if any entry is negative.
-7. After all stages, print the matrix and the no-negative-cycle message.
+### Pseudocode
+
+V is the vertex count; `←` means assignment. Start with the validated directed weight matrix in `distance_table`, with zero diagonal and INF for absent edges.
+
+```text
+FLOYD_WARSHALL:
+    FOR k FROM 0 TO V-1:
+        FOR i FROM 0 TO V-1:
+            FOR j FROM 0 TO V-1:
+                IF distance_table[i][k] != INF AND distance_table[k][j] != INF:
+                    through_k ← distance_table[i][k] + distance_table[k][j]
+                    IF through_k < distance_table[i][j]:
+                        distance_table[i][j] ← through_k
+
+        FOR v FROM 0 TO V-1:                // After this entire k stage.
+            IF distance_table[v][v] < 0:
+                PRINT "Negative-weight cycle; no finite distance matrix"
+                RETURN
+
+    PRINT distance_table, showing INF for unreachable pairs
+    PRINT "No negative-weight cycle exists"
+```
 
 The code uses three loops in the order **k, i, j**. At the end of stage k, paths may use vertices 0 through k as intermediate stops. Start and end vertices can be any vertices throughout.
 

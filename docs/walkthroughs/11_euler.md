@@ -67,22 +67,57 @@ For a circuit, the first departure pairs with the final arrival at the starting 
 
 This is about using **every edge**, not visiting every vertex once. For example, `0 → 1 → 2 → 0 → 3 → 4 → 0` covers two triangles sharing vertex 0. Vertex 0 has degree 4 and is revisited; none of the six edges repeats.
 
-### 3. Why aren't degrees enough?
+### 3. Read the decision table as two separate questions
 
-Two separate triangles each have degree 2 at every vertex. But you cannot walk from one triangle to the other: there is no connecting edge.
+**First: can we reach all the edges without jumping?** Two separate triangles fail this check. You can walk around either triangle, but there is no street to take you to the other one. No single walk covers both, whatever their degrees are.
 
-We therefore need **connectivity**: starting at a vertex with an edge, can we reach every other vertex that has an edge? Ignore isolated vertices; they add no streets to cover.
+An isolated vertex has **no edges**. Leaving it unvisited is fine because the task is to cover every edge, not every vertex.
 
-| All vertices with edges connected? | Number of odd-degree vertices | Answer |
+**Second, only if the first check passes: how many vertices need to be endpoints?** Count the odd-degree vertices. Each needs an unpaired arrival or departure, as explained above.
+
+| Connectivity check | Odd-degree count | Concrete example and answer |
 | --- | ---: | --- |
-| No | Any | Neither |
-| Yes | 0 | Circuit and path |
-| Yes | 2 | Open path only; start at one odd vertex and finish at the other |
-| Yes | 4 or more | Neither: too many required endpoints |
+| Fails | Doesn't matter | Two separate triangles: **neither** one path nor one circuit can cover all edges. |
+| Passes | 0 | A square: **circuit and path**. Walk 0 → 1 → 2 → 3 → 0. |
+| Passes | 2 | A chain 0–1–2: **open path only**. Start at 0 and finish at 2. |
+| Passes | 4 or more | A three-spoke star: **neither**. Too many vertices require an endpoint, but one walk has only two. |
 
-Why can’t the final odd count be 1 or 3? Every undirected edge contributes 1 to each endpoint, so **sum of degrees = 2 × number of edges**. That sum is even; an odd number of odd-degree vertices would make it odd.
+**Zero odd-degree vertices does not mean zero edges.** In the square, every degree is 2: all four vertices are even-degree. A circuit counts as a path too under this experiment's definitions.
 
-These conditions are sufficient too: in a connected all-even graph, follow unused edges to form a closed walk. If edges remain, start another closed walk at a shared vertex and insert it into the first. Repeat until all edges are covered. With two odd vertices, imagine adding a temporary edge between them to make all degrees even; removing that edge from the resulting circuit opens it into a path. This is reasoning about existence, not an extra step in our program.
+### 4. Why can't the final odd-degree count be 1 or 3?
+
+Keep two different numbers separate:
+
+```text
+Graph:       (0) ─── (1) ─── (2)
+Degree:       1       2       1
+
+Sum of degrees = 1 + 2 + 1 = 4
+Odd-degree vertices = {0, 2}, so odd_count = 2
+```
+
+**Why is the sum 4 when there are only 2 edges?** Edge 0–1 is counted once at 0 and once at 1. Edge 1–2 is counted once at 1 and once at 2. Each edge contributes **two** to the degree sum:
+
+```text
+2 edges × 2 endpoints per edge = degree sum 4
+```
+
+So the degree sum of an undirected graph is always even. Now consider what could make that sum odd:
+
+- Even degrees add only even amounts.
+- Two odd degrees add to an even amount: for example, 1+3=4.
+- With 1, 3, or any odd number of odd degrees, pairing them leaves one odd number over. The total would be odd, which is impossible here.
+
+For example, proposed degrees `[1,2,2]` add to 5, so they **cannot** be the complete degree list of an undirected graph. Our valid `[1,2,1]` adds to 4 and has two odd entries.
+
+**This fact is not an Euler success test.** It only explains why the final odd count can be 0, 2, 4, … . Connectivity and the endpoint rule still decide the answer. While counting only part of the vertices, `odd_count` may temporarily be 1 or 3.
+
+<details>
+<summary>Why connectivity plus the degree rule guarantees a walk (optional)</summary>
+
+In a connected all-even graph, follow unused edges to form a closed walk. If edges remain, start another closed walk at a shared vertex and insert it into the first. Repeat until all edges are covered. With two odd vertices, imagine adding a temporary edge between them to make all degrees even; removing that edge from the resulting circuit opens it into a path. This explains existence; our program does not construct those walks.
+
+</details>
 
 ## Data structures: what we store
 
@@ -190,6 +225,50 @@ The input begins with `V E`, followed by E endpoint pairs. `main()` validates th
 - `V(V−1)/2` is the maximum simple undirected edge count: each vertex has V−1 possible partners, and division by 2 avoids counting each pair twice.
 
 Execution order: **`main()` → `detect_euler()` → `connected()` → `dfs()`**. DFS returns to `connected()`, which returns a boolean to `detect_euler()` for the final decision.
+
+## Algorithm in pseudocode
+
+Pseudocode expresses the steps without C++ syntax. `←` means “store this value”; V is the number of vertices. Start with the validated undirected 0/1 matrix. The `connected` helper below uses the `dfs` helper already explained above.
+
+```text
+CONNECTED(degree):
+    start ← -1
+    FOR v FROM 0 TO V-1:
+        IF degree[v] > 0:
+            start ← v
+            BREAK
+    IF start = -1:
+        RETURN true                         // No edges to cover.
+
+    visited[0..V-1] ← false
+    dfs(start, visited)                     // Mark reachable vertices.
+    FOR v FROM 0 TO V-1:
+        IF degree[v] > 0 AND visited[v] = false:
+            RETURN false
+    RETURN true
+
+DETECT_EULER:
+    degree[0..V-1] ← 0
+    odd_count ← 0
+    PRINT the degree-table heading
+    FOR u FROM 0 TO V-1:
+        FOR v FROM 0 TO V-1:
+            degree[u] ← degree[u] + graph[u][v]
+        IF degree[u] MOD 2 = 1:
+            odd_count ← odd_count + 1
+        PRINT u, degree[u]
+
+    IF CONNECTED(degree) = false:
+        PRINT "Neither"
+    ELSE IF odd_count = 0:
+        PRINT "Circuit and path exist"
+    ELSE IF odd_count = 2:
+        PRINT "Path exists, circuit does not"
+    ELSE:
+        PRINT "Neither"
+```
+
+`MOD` is C++ `%`: the remainder after division. The short messages above stand for the full messages printed by the program.
 
 ## Main worked example: a square
 
