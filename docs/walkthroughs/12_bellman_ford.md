@@ -60,13 +60,41 @@ A negative edge alone is fine; it need not form a negative cycle.
 
 A **pass** examines every input edge once, in input order. A useful edge may appear before the edge that makes its starting vertex reachable.
 
-Take source 0 and these edges **in this order**: 1 → 2 costs 2, then 0 → 1 costs 5.
+**Worst case: the edges are listed backward along the route.** Take five vertices, source 0, and cost 1 on every edge:
 
-| Stage | What happens | Distances `[0,1,2]` |
+```text
+0 → 1 → 2 → 3 → 4
+```
+
+Complete input (the final 0 is the source):
+
+```text
+5 4
+3 4 1
+2 3 1
+1 2 1
+0 1 1
+0
+```
+
+Every pass checks **3→4, 2→3, 1→2, 0→1**, in that order.
+
+| Stage | Only successful update | Distances `[0,1,2,3,4]` |
 | --- | --- | --- |
-| Initially | Only the source has a known cost. INF means no known route. | `[0,INF,INF]` |
-| Pass 1 | Skip 1 → 2 because 1 is unreachable so far. Then 0 → 1 gives cost 5. | `[0,5,INF]` |
-| Pass 2 | Now 1 → 2 gives 5+2=7. Edge 0 → 1 offers no improvement. | `[0,5,7]` |
+| Initially | None; INF means no known route. | `[0,INF,INF,INF,INF]` |
+| Pass 1 | 0→1 gives distance[1]=1. | `[0,1,INF,INF,INF]` |
+| Pass 2 | 1→2 gives distance[2]=2. | `[0,1,2,INF,INF]` |
+| Pass 3 | 2→3 gives distance[3]=3. | `[0,1,2,3,INF]` |
+| Pass 4 | 3→4 gives distance[4]=4. | `[0,1,2,3,4]` |
+
+**Why must the improvement wait?** In pass 1, by the time 0→1 makes vertex 1 reachable, the program has already checked 1→2. It does not go backward through the list, so 1→2 gets another chance in pass 2. The same delay repeats along the chain. All **4 = V−1 passes** are necessary to reach vertex 4.
+
+**Checking an edge is not the same as updating a distance:**
+
+- A **check** asks whether the edge's start is reachable and its candidate cost is cheaper. Every edge gets checked in every pass.
+- An **update** happens only when both conditions hold. An unreachable start or an equal/worse cost leaves the distance and predecessor unchanged.
+
+Here, four passes × four edges = **16 checks but only 4 successful updates**. Each edge succeeds once, although it is checked four times. These counts exclude the extra negative-cycle scan, which adds four checks and no updates.
 
 **Why V−1 passes (V = number of vertices)?** Without a reachable negative cycle, a cheapest route can be chosen without repeated vertices. With V vertices, that route has at most V−1 edges. Each full pass guarantees enough progress for one more edge of such a route, so V−1 passes suffice.
 
