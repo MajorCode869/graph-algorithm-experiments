@@ -23,7 +23,7 @@ Use these full walkthroughs after the short explanations below. Each includes th
 | 9 | [Prim's algorithm](walkthroughs/09_prims.md) | Every selected vertex, key update, parent, and MST cost |
 | 10 | [Kruskal's algorithm](walkthroughs/10_kruskals.md) | Sorted edges, group roots, rank updates, cycle rejection, and path compression |
 | 11 | [Euler path and circuit detection](walkthroughs/11_euler.md) | Degrees and connectivity for circuit, open-path, and neither cases |
-| 12 | [Bellman–Ford](walkthroughs/12_bellman_ford.md) | Every edge in all four passes, predecessors, and negative-cycle detection |
+| 12 | [Bellman–Ford](walkthroughs/12_bellman_ford.md) | Relaxation, pass-by-pass distances, predecessors, and reachable negative cycles |
 | 13 | [Floyd–Warshall](walkthroughs/13_floyd_warshall.md) | Every intermediate-vertex stage, updated entries, and full matrices |
 
 ## Experiment 8: BFS and DFS
