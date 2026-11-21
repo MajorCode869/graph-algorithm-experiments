@@ -163,6 +163,38 @@ Both answers correctly identify the shared group. Rank keeps the existing tree u
 
 `cheaper` returns whether edge a costs less than edge b; sorting uses this comparison. `kruskal` sorts the edges, initializes groups, then checks each candidate with `find()`. Different roots mean accept the edge, update `selected[]`, `count`, and `total`, and call `unite()`. Equal roots mean reject it. Stop after accepting V−1 edges; if the edges run out sooner, the graph is disconnected.
 
+#### Why does the loop have two conditions?
+
+```cpp
+for (int i = 0; i < edge_count && count < vertices - 1; i++)
+```
+
+Read it as: **“An input edge remains AND the spanning tree is unfinished.”**
+
+| Part | Why it is needed |
+| --- | --- |
+| `i = 0` | Start with the first sorted edge; array indexes start at 0. |
+| `i < edge_count` | Only read valid input edges: indexes 0 through `edge_count - 1`. |
+| `count < vertices - 1` | Stop once we have accepted enough edges to connect all vertices. Each accepted edge merges two groups; V−1 merges reduce V groups to one. |
+| `&&` | Both conditions must be true to continue. |
+| `i++` | Move to the next candidate, even when the current edge is rejected. |
+
+**`i` tracks examined candidates; `count` tracks accepted edges only.** They can differ because of rejections.
+
+**Example A — finish before using every edge.** Four vertices need three accepted edges. Suppose these five edges are sorted by the costs shown:
+
+| `i` | Edge | Cost | Decision | `count` afterward |
+| ---: | --- | ---: | --- | ---: |
+| 0 | 0–1 | 1 | Accept | 1 |
+| 1 | 1–2 | 2 | Accept | 2 |
+| 2 | 0–2 | 3 | Reject: cycle | 2 |
+| 3 | 2–3 | 4 | Accept | 3 |
+| 4 | 0–3 | 5 | Not examined: loop has stopped | 3 |
+
+Before processing index 4, the condition is `4 < 5 && 3 < 3`: **true AND false**, so stop. The tree is complete.
+
+**Example B — run out of edges before finishing.** Four vertices have only edges 0–1 and 2–3. After accepting both, `i = 2` and `count = 2`. The condition is `2 < 2 && 2 < 3`: **false AND true**, so stop. The first condition prevents reading beyond the input; the check after the loop, `count != vertices - 1`, reports that the graph is disconnected.
+
 ## Worked example: follow the code
 
 ### 1. Read the graph correctly
@@ -382,7 +414,7 @@ count:      3 → 4
  total:     7 + 6 = 13
 ```
 
-The loop condition includes `count < vertices - 1`. It now tests `4 < 4`, which is false, so the loop ends.
+The loop condition includes `count < vertices - 1`. It now tests `4 < 4`, which is false, so the loop ends. See [why the loop has two conditions](#why-does-the-loop-have-two-conditions) for both stopping cases.
 
 **Edge 2–4, cost 7, is not examined in this execution.** It is not one of our two actual rejections. It would create a cycle if considered afterward, but the program has already stopped.
 
