@@ -1,43 +1,118 @@
-# Experiment 13: Floyd–Warshall, from input to output
+# Experiment 13: Floyd–Warshall shortest paths
 
-[All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [C++ program](../../src/experiment_13_floyd_warshall.cpp)
+[C++ program](../../src/experiment_13_floyd_warshall.cpp) · [All walkthroughs](../explain_it_simply.md#complete-worked-examples) · [Flowchart](../flowcharts/README.md#floyd-warshall) · [MCQs](../mcq/questions.md)
 
-[Flowchart to draw](../flowcharts/README.md#floyd-warshall) · [Postgraduate questions](../mcq/questions.md) · [Explained answers](../mcq/answers.md)
+## 1. What are we finding?
 
-## 1. Understand the problem
+**Find the minimum travel cost from every vertex to every other vertex.** Bellman–Ford starts from one chosen source; Floyd–Warshall answers for all starting vertices in one table.
 
-Build a cheapest-travel-cost table for **every ordered pair** of cities. Unlike Bellman–Ford, there is no single source input. Row i, column j answers: “What is the cheapest route from i to j?”
+Row i, column j means **“cheapest cost from i to j.”** The graph is directed: a route from 0 to 1 does not guarantee a route from 1 to 0. Add edge weights to get a route's cost; “shortest” means cheapest, not necessarily fewest edges.
 
-The everyday idea is to try stopovers. Could travelling from i to j through city k improve the best route we already know?
+The program prints the final distance table. It does not store predecessors or print the actual routes.
 
-```mermaid
-graph LR
-    v0[0] -->|5| v1[1]
-    v0 -->|10| v3[3]
-    v1 -->|3| v2[2]
-    v2 -->|1| v3
-    v3 -->|-2| v1
-```
+## 2. The idea: would a stopover make the route cheaper?
 
-## 2. Read the initial matrix
-
-Input starts with `4`, then four rows of four entries. A zero diagonal represents a zero-length route to the same vertex. `INF` means there is no known route. The program also accepts 999 as an input sentinel for a missing edge.
+Suppose edge 0 → 1 costs 5 and edge 1 → 2 costs 3. Even without a direct edge 0 → 2, we can travel:
 
 ```text
-       to 0   1   2   3
-from 0    0   5 INF  10
-from 1  INF   0   3 INF
-from 2  INF INF   0   1
-from 3  INF  -2 INF   0
+0 ──cost 5──→ 1 ──cost 3──→ 2
+              stopover
+Total cost from 0 to 2 = 5 + 3 = 8
 ```
 
-For example, 3 → 1 costs −2, but 1 → 3 has no direct edge. Direction matters.
+The same question works for any starting vertex i, destination j, and stopover k:
 
-## 3. Algorithm
+```text
+             first part     second part
+Route:          i → k     +     k → j
+Candidate cost = distance[i][k] + distance[k][j]
+```
 
-### Pseudocode
+If both parts exist and their sum is cheaper than the current i → j cost, replace it. The parts may themselves contain earlier stopovers; they do not have to be direct edges.
 
-V is the vertex count; `←` means assignment. Start with the validated directed weight matrix in `distance_table`, with zero diagonal and INF for absent edges.
+### What do `k`, `i`, and `j` mean?
+
+| Variable | Meaning | What stays fixed while it is used? |
+| --- | --- | --- |
+| `k` | Newly allowed intermediate vertex: the stopover | Keep k fixed while checking every start/destination pair. |
+| `i` | Starting vertex: matrix row | Keep i fixed while scanning destinations in that row. |
+| `j` | Destination vertex: matrix column | Move across the row, one destination at a time. |
+
+All three are **vertex IDs**, not costs. For four vertices, each ranges from 0 through 3.
+
+### Why must `k` be the outer loop?
+
+Finish using one stopover for every pair before allowing the next. After stage k, routes may use vertices **0 through k as intermediate stops**. Starting and ending vertices can be any vertices throughout.
+
+For example, stage k=1 discovers 0 → 1 → 2 with cost 8. Stage k=2 can then extend that known route to 3. Keeping k outermost ensures these earlier results are ready when later stages need them.
+
+There are **V stages**, one per possible stopover. This is different from Bellman–Ford's V−1 passes through an edge list. Here each stage checks V×V start/destination pairs.
+
+### Negative weights and negative cycles
+
+A negative weight acts like a credit and is allowed. A **negative cycle** is a directed loop whose weights add to less than zero. Repeating it keeps reducing the cost, so affected routes have no finite cheapest price.
+
+The diagonal entry `distance_table[v][v]` is the cost of going from v back to itself. It starts at 0: staying put costs nothing. **If it becomes negative, we have found a negative cycle.** This program checks after each complete k stage and stops with a warning if one is found.
+
+## 3. Data structures: what the code remembers
+
+| Variable | Type and initial value | Meaning |
+| --- | --- | --- |
+| `vertices` | `int`, read from input | Vertex count V; valid IDs are 0 through V−1. |
+| `distance_table[i][j]` | `long long` matrix, filled from input | Initially a direct-edge cost; later the best known total route cost from i to j. |
+| `INF` | Large `long long` constant | Marks “no known route.” It is not a real travel cost. |
+| `k`, `i`, `j` | `int` loop variables, each starting at 0 | Stopover, starting vertex, and destination. |
+| `through_k` | `long long`, calculated for each reachable pair of parts | Candidate cost of going from i to j through k. |
+
+IDs and counts use `int`. Costs use signed `long long` to support negative weights, route sums, and the large marker `INF = 1LL << 60` (2⁶⁰).
+
+**How is the matrix initialized?** `main()` reads every active cell before calling the algorithm:
+
+- A number is a direct-edge cost. Zero can be a real zero-cost edge.
+- `INF` means no direct edge. The handout's `999` is also accepted as this marker, so 999 is reserved in the input.
+- Every diagonal cell must be 0.
+
+The matrix has capacity 100×100; loops use the actual input size. There is no `visited` array: we repeatedly improve costs between pairs, rather than mark vertices as explored.
+
+## 4. Functions and conditions
+
+### `read_weight(weight)` — fill one matrix cell
+
+It reads a text token because an entry can be a number or `INF`. It converts `INF` or `999` to the large internal marker; otherwise it parses a bounded integer and rejects extra characters such as `12abc`.
+
+Its return type `bool` reports success. The parameter `long long &weight` is a reference: assigning to it fills the caller's matrix cell.
+
+### `floyd_warshall(vertices)` — try stopovers and update costs
+
+The three loops repeatedly apply this check:
+
+```cpp
+if (distance_table[i][k] != INF && distance_table[k][j] != INF) {
+    long long through_k = distance_table[i][k] + distance_table[k][j];
+    if (through_k < distance_table[i][j]) {
+        distance_table[i][j] = through_k;
+    }
+}
+```
+
+| Condition | Why it is needed |
+| --- | --- |
+| `i < vertices` (also for k and j) | Scan valid IDs 0..V−1; V itself is not a valid index. |
+| Both entries `!= INF` | We must be able to reach k from i **and** j from k. Never add the marker as though it were a real cost. |
+| `through_k < distance_table[i][j]` | Replace only with a cheaper route; an equal or worse candidate changes nothing. |
+| `distance_table[v][v] < 0` | A negative return-trip cost proves a negative cycle. |
+
+`&&` means both parts must exist. The function returns `void`: it updates the matrix and prints the result. If a negative cycle is found, `return` stops it before it prints temporary values as final shortest distances.
+
+### `main()` — read, validate, then calculate
+
+It reads V and the V×V matrix, calling `read_weight(distance_table[i][j])` for each cell. **That call fills the cell even though it appears inside an `if`:** the condition checks whether reading failed or a diagonal value is invalid.
+
+After all cells are filled and validated, `main()` calls `floyd_warshall(vertices)`.
+
+## 5. Algorithm in pseudocode
+
+`←` means assignment. Begin with the validated input matrix.
 
 ```text
 FLOYD_WARSHALL:
@@ -49,7 +124,7 @@ FLOYD_WARSHALL:
                     IF through_k < distance_table[i][j]:
                         distance_table[i][j] ← through_k
 
-        FOR v FROM 0 TO V-1:                // After this entire k stage.
+        FOR v FROM 0 TO V-1:                // After the entire k stage.
             IF distance_table[v][v] < 0:
                 PRINT "Negative-weight cycle; no finite distance matrix"
                 RETURN
@@ -58,151 +133,15 @@ FLOYD_WARSHALL:
     PRINT "No negative-weight cycle exists"
 ```
 
-The code uses three loops in the order **k, i, j**. At the end of stage k, paths may use vertices 0 through k as intermediate stops. Start and end vertices can be any vertices throughout.
+## 6. Complete walkthrough: the experiment's sample
 
-## 4. Stage k = 0
+### Step 1: read the graph and matrix
 
-Try vertex 0 as a stopover for all 16 pairs. No other vertex can reach 0, so rows 1–3 fail the finite-subpath check when routing through 0. Row 0 only gets equal candidates such as `0+5 = 5`. Nothing improves.
+Circle labels are vertex IDs; arrow labels are costs. Each arrow is one-way.
 
-```text
-0    5  INF   10
-INF  0    3  INF
-INF INF   0    1
-INF -2  INF    0
-```
+![Directed sample graph: 0 to 1 costs 5, 1 to 2 costs 3, 2 to 3 costs 1, 0 to 3 costs 10, and 3 to 1 costs minus 2.](../assets/floyd-warshall/sample-graph.svg)
 
-Diagonal: `[0,0,0,0]`. Continue.
-
-## 5. Stage k = 1
-
-The code tries all 16 pairs again, now allowing vertex 1 as an additional stopover. Exactly two entries improve:
-
-| Pair | Candidate through 1 | Old cost | New cost | Route |
-| --- | --- | --- | --- | --- |
-| 0 → 2 | 5+3 = 8 | INF | 8 | 0 → 1 → 2 |
-| 3 → 2 | −2+3 = 1 | INF | 1 | 3 → 1 → 2 |
-
-All other pairs either lack a subroute or have no strictly smaller candidate. Result:
-
-```text
-0    5    8   10
-INF  0    3  INF
-INF INF   0    1
-INF -2    1    0
-```
-
-Diagonal: `[0,0,0,0]`. Continue.
-
-## 6. Stage k = 2
-
-Allow vertex 2 as a stopover. Two entries improve:
-
-| Pair | Candidate through 2 | Old cost | New cost | Route |
-| --- | --- | --- | --- | --- |
-| 0 → 3 | 8+1 = 9 | 10 | 9 | 0 → 1 → 2 → 3 |
-| 1 → 3 | 3+1 = 4 | INF | 4 | 1 → 2 → 3 |
-
-Notice that `distance_table[0][2] = 8` already includes the stopover at 1 from the previous stage. We combine previously improved routes, not just original edges.
-
-Trying 3 → 3 through 2 gives `1+1 = 2`, which is worse than staying at 3 for zero. The matrix becomes:
-
-```text
-0    5    8    9
-INF  0    3    4
-INF INF   0    1
-INF -2    1    0
-```
-
-Diagonal: `[0,0,0,0]`. Continue.
-
-## 7. Stage k = 3
-
-Allow vertex 3 as a stopover. One entry improves:
-
-| Pair | Candidate through 3 | Old cost | New cost | Route |
-| --- | --- | --- | --- | --- |
-| 2 → 1 | 1+(−2) = −1 | INF | −1 | 2 → 3 → 1 |
-
-Other finite candidates do not improve their destinations. For example, 0 → 1 through 3 costs `9−2 = 7`, worse than 5; 1 → 1 through 3 costs `4−2 = 2`, worse than 0.
-
-Final matrix:
-
-```text
-0    5    8    9
-INF  0    3    4
-INF -1    0    1
-INF -2    1    0
-```
-
-Diagonal: `[0,0,0,0]`. There is no negative cycle. All four stages are complete.
-
-## 8. Interpret every part of the answer
-
-| Start | Explanation of its final row |
-| --- | --- |
-| 0 | Stay for 0; reach 1 directly for 5; reach 2 via 1 for 8; reach 3 via 1 and 2 for 9 |
-| 1 | Cannot reach 0; stay for 0; reach 2 directly for 3; reach 3 via 2 for 4 |
-| 2 | Cannot reach 0; reach 1 via 3 for −1; stay for 0; reach 3 directly for 1 |
-| 3 | Cannot reach 0; reach 1 directly for −2; reach 2 via 1 for 1; stay for 0 |
-
-The cycle `1 → 2 → 3 → 1` costs `3+1−2 = 2`, so the negative edge does not produce a negative cycle. The program stores distances only; the routes above are reconstructed by reasoning about the graph.
-
-## 9. Second complete example: a negative cycle
-
-Input:
-
-```text
-2
-0 -2
-1 0
-```
-
-The loop `0 → 1 → 0` costs −2+1 = −1. Trace stage k = 0 in the exact i,j order:
-
-| i,j | Candidate via 0 | Old entry | Action |
-| --- | --- | --- | --- |
-| 0,0 | 0+0 = 0 | 0 | Keep |
-| 0,1 | 0−2 = −2 | −2 | Keep |
-| 1,0 | 1+0 = 1 | 1 | Keep |
-| 1,1 | 1−2 = −1 | 0 | Replace with −1 |
-
-Matrix after this stage:
-
-```text
-0  -2
-1  -1
-```
-
-The diagonal check finds `distance_table[1][1] = -1`. The program stops here, before k = 1, and prints:
-
-```text
-Negative-weight cycle exists.
-A finite shortest-distance matrix cannot be reported.
-```
-
-Repeating the loop would give costs −1, −2, −3, and so on. Pairs affected by a reachable negative cycle have no finite minimum. This implementation warns about the whole matrix instead of identifying each affected pair; unaffected pairs may still have well-defined distances.
-
-## 10. Why it works and common mistakes
-
-At each stage, a shortest route either avoids the newly allowed vertex k or passes through it. A route through k combines a best route from i to k with one from k to j using previously allowed intermediate vertices. Taking the cheaper alternative gives the next stage. That is why k must be outermost in this implementation.
-
-The reachability guards prevent adding INF to a weight. Use zero only for actual zero-cost connections or the diagonal. Because the graph is directed, a matrix does not need to be symmetric. Floyd–Warshall detects negative cycles anywhere in the graph, unlike Bellman–Ford's source-restricted check.
-
-The three loops take O(V³) time, and the matrix takes O(V²) logical space, within the program's fixed capacity. The additional diagonal checks take O(V²) total time and do not change the overall bound.
-
-**Teach it back:** Why can 0 → 3 improve from 10 to 9 without a new direct edge? A multiedge route is cheaper. What does a negative diagonal mean? Travelling from a vertex back to itself has negative cost, revealing a negative cycle.
-
-## Run the main example yourself
-
-From the repository root, compile and run:
-
-```sh
-mkdir -p build
-c++ -std=c++17 -Wall -Wextra -Wpedantic src/experiment_13_floyd_warshall.cpp -o build/experiment_13_floyd_warshall
-./build/experiment_13_floyd_warshall < examples/experiment_13.in
-```
-
-Complete sample input:
+The [sample input](../../examples/experiment_13.in) is:
 
 ```text
 4
@@ -212,7 +151,77 @@ INF INF 0 1
 INF -2 INF 0
 ```
 
-Expected output (trailing spaces are omitted):
+Row 0 says we can directly reach 1 for 5 and 3 for 10. Its INF at column 2 means no direct edge 0 → 2. The −2 at row 3, column 1 is a real edge cost.
+
+### Step 2: k=0 — try vertex 0 as a stopover
+
+For every i,j pair, ask whether i → 0 → j helps. No other vertex can reach 0, so rows 1–3 fail the first INF check. Row 0 gets only equal candidates, such as `0+5=5` for destination 1.
+
+No value changes; the matrix remains the input matrix. The diagonal is `[0,0,0,0]`, so continue.
+
+### Step 3: k=1 — see exactly how i and j move
+
+Hold **k=1** fixed. Start at **i=0**, then scan all destinations:
+
+| k | i | j | Candidate through k | Decision |
+| ---: | ---: | ---: | --- | --- |
+| 1 | 0 | 0 | 0→1 exists, but 1→0 is INF. | Skip: second part missing. |
+| 1 | 0 | 1 | 5+0=5 | Equal to 5: keep. |
+| 1 | 0 | 2 | 5+3=8 | Replace INF with 8. |
+| 1 | 0 | 3 | 0→1 exists, but 1→3 is INF. | Skip: second part missing. |
+
+Next, j becomes 4, so `j < 4` fails. Increase i to 1 and **restart j at 0**. Then do the same for i=2 and i=3. k stays 1 throughout these 16 pair checks.
+
+At i=3, j=2, the route 3 → 1 → 2 costs `−2+3=1`, replacing INF. These are the only two improvements in this stage:
+
+```text
+        to 0   1   2   3
+from 0     0   5   8  10
+from 1   INF   0   3 INF
+from 2   INF INF   0   1
+from 3   INF  -2   1   0
+```
+
+After all rows finish, check the diagonal. It is still all zero. Now increase k to 2 and restart i and j at 0.
+
+### Step 4: k=2 — reuse a route we already improved
+
+The route 0 → 2 now costs 8, thanks to the previous stage. Using vertex 2 as a stopover gives:
+
+| i → j | Candidate through 2 | Old cost | Action |
+| --- | --- | --- | --- |
+| 0 → 3 | 8+1=9 | 10 | Replace with 9: route 0 → 1 → 2 → 3. |
+| 1 → 3 | 3+1=4 | INF | Replace with 4: route 1 → 2 → 3. |
+
+All other pairs are skipped or offer no improvement. For example, 3 → 2 → 3 costs `1+1=2`, which is worse than staying at 3 for 0.
+
+```text
+        to 0   1   2   3
+from 0     0   5   8   9
+from 1   INF   0   3   4
+from 2   INF INF   0   1
+from 3   INF  -2   1   0
+```
+
+The diagonal is still all zero: continue.
+
+### Step 5: k=3 — finish the last stopover
+
+Only 2 → 1 improves: going through 3 costs `1+(−2)=−1`, replacing INF. Trying 0 → 3 → 1 costs `9−2=7`, which is worse than the current 5, so keep 5.
+
+```text
+        to 0   1   2   3
+from 0     0   5   8   9
+from 1   INF   0   3   4
+from 2   INF  -1   0   1
+from 3   INF  -2   1   0
+```
+
+The diagonal remains zero. k becomes 4, so `k < 4` fails and the algorithm finishes.
+
+This example made **4×4×4 = 64 pair checks, but only 5 successful updates**. Checking a route does not mean its cost must change. The separate diagonal checks happen after each stage.
+
+### Step 6: print and understand the answer
 
 ```text
 All-Pairs Shortest-Path Distance Matrix:
@@ -223,4 +232,53 @@ INF -2 1 0
 No negative-weight cycle exists.
 ```
 
-Before running, cover the final answer and predict each step on paper. Then explain one changed variable at a time using the walkthrough above.
+| Entry | Meaning |
+| --- | --- |
+| Row 0, column 3 = 9 | Cheapest route 0 → 1 → 2 → 3 costs 5+3+1=9. |
+| Row 2, column 1 = −1 | Route 2 → 3 → 1 costs 1−2=−1. |
+| Rows 1,2,3, column 0 = INF | None of those vertices can reach 0. |
+| Diagonal entries = 0 | Staying at each vertex costs 0; no negative return trip was found. |
+
+The cycle 1 → 2 → 3 → 1 costs `3+1−2=2`, so the negative edge −2 does not create a negative cycle. The routes above explain the numbers; the program prints distances only.
+
+## 7. What happens with a negative cycle?
+
+Try this complete input:
+
+```text
+2
+0 -2
+1 0
+```
+
+There are edges 0 → 1 costing −2 and 1 → 0 costing 1. Their cycle costs −1. Trace the first stage, k=0:
+
+| i,j | Candidate through 0 | Current value | Action |
+| --- | --- | --- | --- |
+| 0,0 | 0+0=0 | 0 | Keep. |
+| 0,1 | 0−2=−2 | −2 | Keep. |
+| 1,0 | 1+0=1 | 1 | Keep. |
+| 1,1 | 1−2=−1 | 0 | Replace with −1. |
+
+The diagonal check now finds `distance_table[1][1] = -1`. The program stops **before k=1** and prints:
+
+```text
+Negative-weight cycle exists.
+A finite shortest-distance matrix cannot be reported.
+```
+
+Going around that cycle again gives −2, then −3, and so on: no minimum exists for affected routes. This implementation reports a warning for the whole matrix; unaffected pairs can still have finite distances. Because all starting vertices are considered, it detects negative cycles even in a separate component.
+
+## 8. Run the experiment
+
+From the repository root:
+
+```sh
+mkdir -p build
+c++ -std=c++17 -Wall -Wextra -Wpedantic src/experiment_13_floyd_warshall.cpp -o build/experiment_13_floyd_warshall
+./build/experiment_13_floyd_warshall < examples/experiment_13.in
+```
+
+V stopovers × V starting vertices × V destinations gives O(V³) time. The matrix uses O(V²) logical space within its fixed capacity. The V diagonal checks per stage do not change the overall time bound.
+
+**Explain it aloud:** “For each possible stopover k, check every start i and destination j. If both parts exist and going through k is cheaper, update the cost. A negative diagonal reveals a negative cycle; otherwise the final table gives the cheapest costs between every pair.”
