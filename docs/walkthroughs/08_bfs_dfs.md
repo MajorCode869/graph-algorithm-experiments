@@ -25,16 +25,18 @@ The first input line is `6 7`. The next `0` means undirected. After the seven ed
 
 ## 2. Build the adjacency matrix
 
-Begin with all zeros. For edge `0 1`, set both `graph[0][1]` and `graph[1][0]` to 1. Repeat for every edge. Rows are starting vertices and columns are destinations:
+The input sets `vertices = 6`, `edges = 7`, `directed = 0`, and `start = 0`.
+
+`graph` begins with all zeros. For edge `0 1`, set both `graph[0][1]` and `graph[1][0]` to 1. Repeat for every edge. Here is `graph[u][v]` for rows and columns 0–5; the rest of the 100×100 array remains zero:
 
 ```text
-      0 1 2 3 4 5
-0     0 1 1 0 0 0
-1     1 0 0 1 1 0
-2     1 0 0 0 1 0
-3     0 1 0 0 0 1
-4     0 1 1 0 0 1
-5     0 0 0 1 1 0
+         v = 0 1 2 3 4 5
+u = 0        0 1 1 0 0 0
+u = 1        1 0 0 1 1 0
+u = 2        1 0 0 0 1 0
+u = 3        0 1 0 0 0 1
+u = 4        0 1 1 0 0 1
+u = 5        0 0 0 1 1 0
 ```
 
 For example, row 4 says vertex 4 has neighbors 1, 2, and 5. Every neighbor loop runs from 0 upward, so traversal order is predictable.
@@ -69,19 +71,46 @@ BFS(start):
 
 ### Complete BFS dry run
 
-Each row shows the state **after** processing the stated vertex. “Discovered” includes queued vertices, even before they are printed.
+These are the **actual variable names and stored values** from `bfs(start)`. Arrays show indexes **0–5 in order**. Their capacity is 100: unused `visited[6..99]` entries stay `false`; `waiting[6..99]` is never written or read in this example.
 
-| Action | Newly queued | Queue remaining | front | rear | Discovered | Printed so far |
-| --- | --- | --- | --- | --- | --- | --- |
-| Initialize with 0 | 0 | `[0]` | 0 | 1 | `{0}` | none |
-| Remove 0; inspect 1, 2 | 1, 2 | `[1,2]` | 1 | 3 | `{0,1,2}` | `0` |
-| Remove 1; inspect 0, 3, 4 | 3, 4 | `[2,3,4]` | 2 | 5 | `{0,1,2,3,4}` | `0 1` |
-| Remove 2; inspect 0, 4 | none | `[3,4]` | 3 | 5 | unchanged | `0 1 2` |
-| Remove 3; inspect 1, 5 | 5 | `[4,5]` | 4 | 6 | `{0,1,2,3,4,5}` | `0 1 2 3` |
-| Remove 4; inspect 1, 2, 5 | none | `[5]` | 5 | 6 | unchanged | `0 1 2 3 4` |
-| Remove 5; inspect 3, 4 | none | `[]` | 6 | 6 | unchanged | `0 1 2 3 4 5` |
+- `?` means a `waiting` slot has **not been initialized**. It is not zero; the code must not read it yet.
+- `—` means `u` has not been declared yet.
+- A “finish row” snapshot is taken just after the neighbor loop, while that iteration's `u` still exists. The loop variable `v` is out of scope at that point; its scan is shown separately below.
 
-Vertex 4 is not queued again from vertex 2 because it was marked when vertex 1 discovered it. The distance levels are `{0}`, then `{1,2}`, then `{3,4}`, then `{5}`.
+| Checkpoint | `u` | `waiting[0..5]` | `front` | `rear` | `visited[0..5]` |
+| --- | ---: | --- | ---: | ---: | --- |
+| Before marking `start` | — | `[?,?,?,?,?,?]` | 0 | 0 | `[false,false,false,false,false,false]` |
+| Mark and enqueue `start = 0` | — | `[0,?,?,?,?,?]` | 0 | 1 | `[true,false,false,false,false,false]` |
+| Finish row `graph[0]` | 0 | `[0,1,2,?,?,?]` | 1 | 3 | `[true,true,true,false,false,false]` |
+| Finish row `graph[1]` | 1 | `[0,1,2,3,4,?]` | 2 | 5 | `[true,true,true,true,true,false]` |
+| Finish row `graph[2]` | 2 | `[0,1,2,3,4,?]` | 3 | 5 | `[true,true,true,true,true,false]` |
+| Finish row `graph[3]` | 3 | `[0,1,2,3,4,5]` | 4 | 6 | `[true,true,true,true,true,true]` |
+| Finish row `graph[4]` | 4 | `[0,1,2,3,4,5]` | 5 | 6 | `[true,true,true,true,true,true]` |
+| Finish row `graph[5]` | 5 | `[0,1,2,3,4,5]` | 6 | 6 | `[true,true,true,true,true,true]` |
+
+**Why doesn't `waiting` shrink?** Removing an item only increases `front`. After processing vertex 1, the stored array is `[0,1,2,3,4,?]`, but only indexes `front=2` through `rear-1=4` are pending: values 2,3,4. There is no separate “queue remaining” array in the code.
+
+At the end, `front == rear == 6`, so the queue is empty **even though `waiting` still contains `[0,1,2,3,4,5]`**.
+
+#### Inside the first row: the exact `u` and `v` checks
+
+`int u = waiting[front++]` reads `waiting[0] = 0`, then sets `front = 1`. At this moment `rear = 1`, `waiting = [0,?,?,?,?,?]`, and `visited = [true,false,false,false,false,false]` for indexes 0–5.
+
+Hold `u = 0` fixed while v scans its row. The `visited[v]` column shows its stored value before that iteration; C++ evaluates `!visited[v]` only when an edge exists.
+
+| `v` | `graph[0][v]` | `visited[v]` before | Action |
+| ---: | ---: | --- | --- |
+| 0 | 0 | `true` | No edge: skip. |
+| 1 | 1 | `false` | Set `visited[1]=true`, write `waiting[1]=1`, increase `rear` to 2. |
+| 2 | 1 | `false` | Set `visited[2]=true`, write `waiting[2]=2`, increase `rear` to 3. |
+| 3 | 0 | `false` | No edge: skip. |
+| 4 | 0 | `false` | No edge: skip. |
+| 5 | 0 | `false` | No edge: skip. |
+| 6 | Not accessed | Not accessed | `v < vertices` is `6 < 6`, false: leave the loop. |
+
+This produces the first “finish row” snapshot above. Later, when `u=2, v=4`, `graph[2][4]=1` but `visited[4]=true`, so vertex 4 is not enqueued again.
+
+Each removed `u` is printed before scanning its row. The BFS output is **`0 1 2 3 4 5`**.
 
 ## 4. DFS algorithm
 
@@ -105,24 +134,32 @@ START_DFS(start):
 
 ### Complete DFS dry run
 
-The call stack is the chain of unfinished function calls. Its rightmost entry is currently running.
+After BFS returns, `main()` creates a **separate** all-false array named `visited` and calls `dfs(start, visited)`. DFS's recursive calls share this array; each call has its own `u` and `v`. As above, only indexes 0–5 are shown; `visited[6..99]` stays `false`.
 
-| Action | Call stack after action | Printed so far |
-| --- | --- | --- |
-| Enter 0; its first unvisited neighbor is 1 | `[0]` | `0` |
-| Enter 1; skip visited 0 and choose 3 | `[0,1]` | `0 1` |
-| Enter 3; skip visited 1 and choose 5 | `[0,1,3]` | `0 1 3` |
-| Enter 5; skip visited 3 and choose 4 | `[0,1,3,5]` | `0 1 3 5` |
-| Enter 4; skip visited 1 and choose 2 | `[0,1,3,5,4]` | `0 1 3 5 4` |
-| Enter 2; neighbors 0 and 4 are visited | `[0,1,3,5,4,2]` | `0 1 3 5 4 2` |
-| Return from 2 to 4; 4's remaining neighbor 5 is visited | `[0,1,3,5,4]` | unchanged |
-| Return from 4 to 5; no more neighbors | `[0,1,3,5]` | unchanged |
-| Return from 5 to 3; no more neighbors | `[0,1,3]` | unchanged |
-| Return from 3 to 1; 1's remaining neighbor 4 is visited | `[0,1]` | unchanged |
-| Return from 1 to 0; 0's remaining neighbor 2 is visited | `[0]` | unchanged |
-| Return from 0; traversal is finished | `[]` | unchanged |
+“Active calls” below lists the `u` values in the runtime call stack, oldest first. It is an explanation of recursion, **not a `stack` array in the C++ code**. The rightmost call is currently running.
 
-Returning from a function is **backtracking**. It does not print or unmark that vertex.
+- On entry, the snapshot follows marking and printing u, before the `for` loop declares v: `v` is shown as `—`.
+- On resuming a caller, the snapshot is immediately after its `dfs(v, visited)` returns, **before `v++`**. Its v still names the child that just returned.
+
+| Checkpoint | Active `u` | Active `v` | `visited[0..5]` | Active calls (`u` values) |
+| --- | ---: | ---: | --- | --- |
+| Fresh array in `main()` | — | — | `[false,false,false,false,false,false]` | `[]` |
+| Enter `dfs(0)`; mark and print 0 | 0 | — | `[true,false,false,false,false,false]` | `[0]` |
+| Enter `dfs(1)` from 0 | 1 | — | `[true,true,false,false,false,false]` | `[0,1]` |
+| Enter `dfs(3)` from 1 | 3 | — | `[true,true,false,true,false,false]` | `[0,1,3]` |
+| Enter `dfs(5)` from 3 | 5 | — | `[true,true,false,true,false,true]` | `[0,1,3,5]` |
+| Enter `dfs(4)` from 5 | 4 | — | `[true,true,false,true,true,true]` | `[0,1,3,5,4]` |
+| Enter `dfs(2)` from 4 | 2 | — | `[true,true,true,true,true,true]` | `[0,1,3,5,4,2]` |
+| Return from 2; resume 4 | 4 | 2 | `[true,true,true,true,true,true]` | `[0,1,3,5,4]` |
+| Return from 4; resume 5 | 5 | 4 | `[true,true,true,true,true,true]` | `[0,1,3,5]` |
+| Return from 5; resume 3 | 3 | 5 | `[true,true,true,true,true,true]` | `[0,1,3]` |
+| Return from 3; resume 1 | 1 | 3 | `[true,true,true,true,true,true]` | `[0,1]` |
+| Return from 1; resume 0 | 0 | 1 | `[true,true,true,true,true,true]` | `[0]` |
+| Return from 0 to `main()` | — | — | `[true,true,true,true,true,true]` | `[]` |
+
+For example, in `dfs(4)`, v=0 has no edge, v=1 is already visited, and v=2 is an unvisited neighbor. The call `dfs(2, visited)` pauses `dfs(4)` with **`u=4, v=2`**. When it returns, that caller resumes with the same values, then advances v to 3. Its remaining neighbors introduce no new calls.
+
+Returning from a function is **backtracking**. It does not clear any `visited` entry or print a vertex again. The DFS output, printed on entry to each call, is **`0 1 3 5 4 2`**.
 
 ## 5. Connect the explanation to the code
 
